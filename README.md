@@ -27,6 +27,24 @@ Fotos e logos (opcional, ~6 MB, recomendado antes de apresentar): `uv run python
 
 A URL guarda o estado: um link copiado reabre a mesma visão. O protótipo estático da Etapa II continua em `web/index.html`.
 
+### Sem uv
+
+`requirements.txt` tem todas as versões fixadas (gerado com `uv export`). Com Python 3.12: `pip install -r requirements.txt` e `python -m app`.
+
+### Publicar (Render, plano gratuito)
+
+O `render.yaml` já descreve o serviço: instala pelo `requirements.txt` e sobe com `gunicorn app.wsgi:server`. No Render: **New → Blueprint**, escolha este repositório e confirme. O banco é criado no primeiro boot a partir do `wr.json`; as imagens vêm das URLs remotas. O plano gratuito hiberna após ~15 min sem acesso, e o primeiro acesso depois disso leva cerca de 1 minuto: abra o link antes de apresentar.
+
+### Se algo falhar
+
+- **Falta ou corrupção do `wr.json`:** a aplicação não sobe e diz como restaurar (`git checkout -- web/data/wr.json`) ou regenerar.
+- **`data/filtro.duckdb` com problema:** apague o arquivo; ele é recriado na próxima subida.
+- **Erro durante o uso:** aparece uma faixa vermelha no topo pedindo para recarregar, e o detalhe vai para o terminal.
+
+## Teste de aceitação
+
+Protocolo, tarefas com gabarito e ficha de registro em [`docs/teste-aceitacao.md`](docs/teste-aceitacao.md).
+
 ## Regenerar os dados
 
 Requer [uv](https://docs.astral.sh/uv/) e Python 3.12.
@@ -56,6 +74,7 @@ app/              a aplicação Dash (Etapa 3)
   graficos.py     figuras Plotly (cada uma com a pergunta que responde)
   modelos.py      comparáveis por k-NN e sua validação deixando um de fora
   imagens.py      foto/logo local quando existe, senão remota, senão silhueta
+  wsgi.py         entrada para gunicorn (deploy)
   pages/          uma rota por arquivo
 web/              protótipo estático da Etapa II
 docs/memoria.md   memória da Etapa II
