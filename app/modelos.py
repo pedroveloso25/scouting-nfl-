@@ -56,8 +56,14 @@ def comparaveis(j: dict, k: int = K) -> list[dict]:
     return [{**ref[i], "distancia": float(d[i]), "eixos_comuns": int(n[i])} for i in ordem]
 
 
-@lru_cache
 def validacao_loo() -> dict:
+    """Resultado guardado em data/precalculo.json (gerado no build do deploy; ver app/precalculo.py)."""
+    from .precalculo import carregar
+
+    return carregar()["validacao_loo"]
+
+
+def calcular_validacao_loo() -> dict:
     """Para cada WR do grupo: mediana das jardas dos k vizinhos (sem ele) × jardas reais.
 
     Reporta o Spearman bruto e o parcial descontando o pick, os mesmos números da tela de Validação para a

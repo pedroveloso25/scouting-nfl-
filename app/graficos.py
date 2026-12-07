@@ -213,26 +213,26 @@ ESCALA = {  # valor bruto -> exibição
 }
 
 
-_ENXAMES: dict[tuple[str, int], tuple[list, list, list, float, float, float]] = {}
+def calcular_enxame(k: str, ref: list[dict]) -> tuple[list, list, list, float, float, float]:
+    """Posições do enxame do grupo de comparação para um indicador: (x, y, [nome, ano], mínimo, máximo, mediana).
+    Não dependem do jogador em foco. O cálculo é quadrático (~4 s de CPU para os 6 painéis), por isso roda no
+    build do deploy e fica em data/precalculo.json (app/precalculo.py)."""
+    mult = ESCALA[k][0]
+    pts = [(r[f"v_{k}"] * mult, r) for r in ref if r[f"v_{k}"] is not None and math.isfinite(r[f"v_{k}"])]
+    xs = [x for x, _ in pts]
+    lo, hi = min(xs), max(xs)
+    ys = _enxame([(x - lo) / ((hi - lo) or 1) for x in xs], 0.012)
+    teto = max(abs(y) for y in ys) or 1
+    return xs, [y / teto for y in ys], [[r["nome"], r["ano"]] for _, r in pts], lo, hi, sorted(xs)[len(xs) // 2]
 
 
-def _enxame_referencia(k: str, ref: list[dict]):
-    """Posições do enxame do grupo de comparação para um indicador. Não dependem do jogador em foco, então são
-    calculadas uma vez por processo (o cálculo é quadrático e levava ~3 s de CPU para os 6 painéis)."""
-    chave = (k, len(ref))
-    if chave not in _ENXAMES:
-        mult = ESCALA[k][0]
-        pts = [(r[f"v_{k}"] * mult, r) for r in ref if r[f"v_{k}"] is not None and math.isfinite(r[f"v_{k}"])]
-        xs = [x for x, _ in pts]
-        lo, hi = min(xs), max(xs)
-        ys = _enxame([(x - lo) / ((hi - lo) or 1) for x in xs], 0.012)
-        teto = max(abs(y) for y in ys) or 1
-        _ENXAMES[chave] = (xs, [y / teto for y in ys], [[r["nome"], r["ano"]] for _, r in pts], lo, hi,
-                           sorted(xs)[len(xs) // 2])
-    return _ENXAMES[chave]
+def _enxame_referencia(k: str):
+    from .precalculo import carregar
+
+    return carregar()["enxames"][k]
 
 
-def distribuicoes(j: dict, ref: list[dict]) -> go.Figure:
+def distribuicoes(j: dict) -> go.Figure:
     """O que os percentis querem dizer em valores reais? Seis enxames (beeswarm) em múltiplos pequenos: cada
     ponto cinza é um WR do grupo 2010–2023; o losango laranja é o jogador em foco."""
     fig = make_subplots(rows=3, cols=2, vertical_spacing=0.16, horizontal_spacing=0.08,
@@ -242,7 +242,7 @@ def distribuicoes(j: dict, ref: list[dict]) -> go.Figure:
         lin, col = n_ind // 2 + 1, n_ind % 2 + 1
         mult, _, fmt = ESCALA[k]
         # ys já vêm comprimidos para caber no painel (valores discretos formam pilhas altas)
-        xs, ys, quem, lo, hi, mediana = _enxame_referencia(k, ref)
+        xs, ys, quem, lo, hi, mediana = _enxame_referencia(k)
         fig.add_trace(go.Scatter(
             x=xs, y=ys, mode="markers", marker=dict(size=4.5, color=CINZA, opacity=0.55),
             customdata=quem,

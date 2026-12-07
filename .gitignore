@@ -10,3 +10,5 @@ data/*.tmp.duckdb
 
 # Fotos e logos de terceiros (NFL, ESPN, CFBD): baixados por python -m pipeline.imagens
 app/assets/img/
+data/precalculo.json
+data/*.tmp

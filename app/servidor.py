@@ -39,6 +39,13 @@ app = Dash(
 )
 server = app.server  # para servidores WSGI (gunicorn) no deploy
 
+
+@server.route("/saude")
+def saude():
+    """Health check do Render: responde sem passar pelo Dash nem pelo banco, para uma página lenta não derrubar a
+    instância (o Render a reinicia se o health check demorar mais de 5 s)."""
+    return "ok", 200, {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}
+
 MENU = [("nav-ranking", "Ranking", "/"), ("nav-comparar", "Comparar", "/comparar"),
         ("nav-validacao", "Validação", "/validacao"), ("nav-metodologia", "Metodologia", "/metodologia")]
 

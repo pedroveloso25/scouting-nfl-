@@ -5,9 +5,10 @@ services:
     name: filtro-de-promessas
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app.wsgi:server --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
-    healthCheckPath: /metodologia
+    # O pré-cálculo (k-NN e beeswarm) roda aqui, onde não há health check, e não no boot
+    buildCommand: pip install -r requirements.txt && python -m app.precalculo
+    startCommand: gunicorn app.wsgi:server --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120
+    healthCheckPath: /saude
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8

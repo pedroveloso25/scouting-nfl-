@@ -130,7 +130,7 @@ def _distribuicoes(j, peso):
         html.P("Cada ponto cinza é um WR do grupo de comparação, no valor medido; o losango laranja é este jogador; "
                "o pontilhado é a mediana. Passe o mouse para ver quem é cada ponto. Valores repetidos (altura em "
                "polegadas, idade inteira) formam pilhas comprimidas na vertical.", className="nota-rodape"),
-        dcc.Graph(figure=graficos.distribuicoes(j, ref), config=graficos.CONFIG),
+        dcc.Graph(figure=graficos.distribuicoes(j), config=graficos.CONFIG),
     ])
 
 
