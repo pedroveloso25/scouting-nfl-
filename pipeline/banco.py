@@ -43,7 +43,9 @@ def _tabelas(d: dict) -> dict[str, pl.DataFrame]:
     for j in d["jogadores"]:
         des = j["desfecho"] or {}
         linha = {
-            "id": j["id"], "gsis_id": j["gsis_id"], "nome": j["nome"], "ano": j["ano"], "rodada": j["rodada"],
+            "id": j["id"], "gsis_id": j["gsis_id"], "foto_url": j["foto_url"], "time_sigla": j["time_sigla"],
+            "escola_id": j["escola_id"], "trajetoria": j["trajetoria"] or None,
+            "jardas_temporada": des.get("jardas_temporada"), "nome": j["nome"], "ano": j["ano"], "rodada": j["rodada"],
             "pick": j["pick"], "time_nfl": j["time_nfl"], "universidade": j["universidade"],
             "conferencia": j["conferencia"], "nivel": nivel(j["conferencia"]),
             "ranking_pre_draft": j["ranking_pre_draft"], "breakout_temporada": j["breakout_temporada"],
@@ -61,9 +63,12 @@ def _tabelas(d: dict) -> dict[str, pl.DataFrame]:
         for p, n, (lo, hi) in zip(pesos, j["nota"], j["faixa"]):
             notas.append({"id": j["id"], "peso": p, "nota": n, "faixa_min": lo, "faixa_max": hi})
 
-    metricas, discrepancias = [], []
+    metricas, discrepancias, por_classe = [], [], []
     for v in d["validacao"]:
         p = round(v["peso_atletico"] * 100)
+        for c in v["por_classe"]:
+            por_classe += [{"peso": p, "ano": c["ano"], "metrica": m, "valor": c[m]["valor"], "ic_min": c[m]["ic95"][0],
+                            "ic_max": c[m]["ic95"][1], "n": c[m]["n"]} for m in c if m != "ano"]
         recortes = {f"{r}.{m}": v[r][m] for r in ("passados", "passados_primeira_metade", "passados_segunda_metade")
                     for m in v[r]}
         recortes["eficiencia.nota_x_jardas_por_alvo"] = v["eficiencia_nota_x_jardas_por_alvo"]
@@ -83,6 +88,10 @@ def _tabelas(d: dict) -> dict[str, pl.DataFrame]:
         "cobertura": pl.DataFrame(d["cobertura"]),
         "nao_testou": pl.DataFrame(d["nao_testou"]),
         "validacao": pl.DataFrame(metricas),
+        "validacao_classe": pl.DataFrame(por_classe),
+        "times": pl.DataFrame(d["times"]),
+        "escolas": pl.DataFrame(d["escolas"], schema={"id": pl.Int64, "escola": pl.Utf8, "cor": pl.Utf8,
+                                                       "logo_url": pl.Utf8}),
         "discrepancias": pl.DataFrame(discrepancias),
         "meta": pl.DataFrame([{"chave": k, "valor": json.dumps(v, ensure_ascii=False)}
                               for k, v in {**d["meta"], "benchmark_ranking_pre_draft":

@@ -7,3 +7,6 @@ CLAUDE.local.md
 data/raw/
 data/filtro.duckdb*
 data/*.tmp.duckdb
+
+# Fotos e logos de terceiros (NFL, ESPN, CFBD): baixados por python -m pipeline.imagens
+app/assets/img/

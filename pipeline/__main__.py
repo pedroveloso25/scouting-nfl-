@@ -16,7 +16,8 @@ from datetime import date
 import numpy as np
 import polars as pl
 
-from . import banco, fontes
+from . import banco, fontes, imagens
+from .imagens import sigla_nflverse
 from .indicadores import (
     DESCARTADOS, IDS, INDICADORES, JANELA_REFERENCIA, LIMIAR_BREAKOUT, PESO_BASE, PESOS_ATLETICOS,
     PRIMEIRO_DRAFT, combine_wr, indicadores_producao, notas, percentil, producao_universitaria,
@@ -44,6 +45,7 @@ def montar_base(atualizar: bool) -> pl.DataFrame:
     ).select(
         pl.col("year").cast(pl.Int32).alias("season"), pl.col("overall").cast(pl.Int32).alias("pick"),
         pl.col("collegeAthleteId").cast(pl.Utf8).alias("college_id"), pl.col("collegeConference").alias("conferencia"),
+        pl.col("collegeId").cast(pl.Int64).alias("escola_id"),
         pl.col("height").cast(pl.Float64).alias("altura_cfbd"), pl.col("preDraftRanking").alias("ranking_pre_draft"),
         pl.col("preDraftPositionRanking").alias("ranking_pre_draft_posicao"),
     )
@@ -57,14 +59,32 @@ def montar_base(atualizar: bool) -> pl.DataFrame:
                       infer_schema_length=None) for a in temporadas_cfbd],
         how="diagonal_relaxed",
     )
-    wr = wr.join(indicadores_producao(wr, producao_universitaria(rec)), on="id", how="left")
-    return wr
+    temporadas = producao_universitaria(rec)
+    wr = wr.join(indicadores_producao(wr, temporadas), on="id", how="left")
+    return wr.join(trajetoria_universitaria(wr, temporadas), on="id", how="left")
+
+
+def trajetoria_universitaria(wr: pl.DataFrame, temporadas: pl.DataFrame) -> pl.DataFrame:
+    """Uma lista por jogador com a fatia das jardas do time em cada temporada universitária antes do Draft.
+
+    Mesmo recorte de indicadores_producao (temporadas anteriores ao Draft, ligadas pelo ID da CFBD), para o
+    gráfico de trajetória mostrar exatamente os números de onde saem a fatia e a idade de breakout.
+    """
+    return (
+        wr.select("id", "season", "college_id")
+        .join(temporadas, left_on="college_id", right_on="playerId", how="inner")
+        .filter(pl.col("season_right") <= pl.col("season") - 1)
+        .sort("season_right")
+        .group_by("id")
+        .agg(pl.struct(pl.col("season_right").alias("temporada"), "time", "jardas",
+                       pl.col("jardas_time"), "fatia").alias("trajetoria"))
+    )
 
 
 def desfecho_nfl(wr: pl.DataFrame, atualizar: bool) -> pl.DataFrame:
     """Jardas, alvos e jogos nas 3 primeiras temporadas regulares. Com gsis_id e sem linha = 0."""
     stats = fontes.player_stats(list(range(PRIMEIRO_DRAFT, ULTIMA_TEMPORADA_COMPLETA + 1)), atualizar)
-    return janela_nfl(wr, stats)
+    return janela_nfl(wr, stats).join(jardas_por_temporada(wr, stats), on="id", how="left")
 
 
 def janela_nfl(wr: pl.DataFrame, stats: pl.DataFrame) -> pl.DataFrame:
@@ -87,6 +107,27 @@ def janela_nfl(wr: pl.DataFrame, stats: pl.DataFrame) -> pl.DataFrame:
         *[pl.when(pl.col("gsis_id").is_not_null()).then(pl.col(c).fill_null(0)).alias(c)
           for c in ("jardas", "alvos", "recepcoes", "tds", "jogos")],
     ).drop("season", "gsis_id")
+
+
+def jardas_por_temporada(wr: pl.DataFrame, stats: pl.DataFrame) -> pl.DataFrame:
+    """Jardas em cada uma das 3 primeiras temporadas (1ª, 2ª, 3ª), com 0 onde não houve linha.
+
+    Mesma regra do desfecho total (janela_nfl): só quem tem gsis_id e janela completa; a soma das três é o
+    desfecho principal.
+    """
+    elegiveis = wr.filter((pl.col("season") + JANELA_NFL - 1 <= ULTIMA_TEMPORADA_COMPLETA)
+                          & pl.col("gsis_id").is_not_null()).select("id", "season", "gsis_id")
+    por_ano = (
+        elegiveis.join(stats, left_on="gsis_id", right_on="player_id", how="inner")
+        .filter(pl.col("season_right").is_between(pl.col("season"), pl.col("season") + JANELA_NFL - 1))
+        .group_by("id", (pl.col("season_right") - pl.col("season")).alias("k"))
+        .agg(pl.col("receiving_yards").sum().alias("j"))
+    )
+    grade = elegiveis.select("id").join(pl.DataFrame({"k": list(range(JANELA_NFL))}, schema={"k": pl.Int32}),
+                                        how="cross")
+    return (grade.join(por_ano.with_columns(pl.col("k").cast(pl.Int32)), on=["id", "k"], how="left")
+            .with_columns(pl.col("j").fill_null(0)).sort("k")
+            .group_by("id").agg(pl.col("j").alias("jardas_temporada")))
 
 
 def valores_e_status(wr: pl.DataFrame) -> pl.DataFrame:
@@ -205,8 +246,19 @@ def main() -> None:
         ordem = idx[np.argsort(dif[idx])]
         anos = wr["season"].to_numpy()
         ok_rec = recentes & ~np.isnan(n)
+        por_classe = []
+        for a in sorted(set(anos.tolist())):
+            da_classe = (anos == a) & ~np.isnan(n)
+            linha = {"ano": int(a),
+                     "nota_x_pick": com_intervalo(lambda x, p: spearman(x, -p), n[da_classe], pick[da_classe])}
+            if a <= JANELA_REFERENCIA[1]:
+                ok_a = ok & (anos == a)
+                linha["nota_x_desfecho"] = com_intervalo(spearman, n[ok_a], jardas[ok_a])
+                linha["pick_x_desfecho"] = com_intervalo(lambda p, d: spearman(-p, d), pick[ok_a], jardas[ok_a])
+            por_classe.append(linha)
         validacao.append({
             "peso_atletico": w,
+            "por_classe": por_classe,
             "passados": metricas(n[ok], pick[ok], jardas[ok]),
             "passados_primeira_metade": metricas(*(a[ok & (anos <= metade)] for a in (n, pick, jardas))),
             "passados_segunda_metade": metricas(*(a[ok & (anos > metade)] for a in (n, pick, jardas))),
@@ -227,6 +279,7 @@ def main() -> None:
 
 
     # ---------- jogadores ----------
+    fotos_por_gsis = dict(imagens.fotos(args.atualizar).iter_rows())
     jogadores = []
     for i, r in enumerate(wr.iter_rows(named=True)):
         avisos = []
@@ -238,7 +291,10 @@ def main() -> None:
         if r["s_altura"] == "altura_listada":
             avisos.append("Altura listada pela CFBD, não medida no Combine.")
         jogadores.append({
-            "id": r["id"], "gsis_id": r["gsis_id"], "nome": r["pfr_player_name"], "ano": r["season"], "rodada": r["round"], "pick": r["pick"],
+            "id": r["id"], "gsis_id": r["gsis_id"], "foto_url": fotos_por_gsis.get(r["gsis_id"]),
+            "time_sigla": sigla_nflverse(r["team"]), "escola_id": r["escola_id"],
+            "trajetoria": [{k: _limpo(v) for k, v in t.items()} for t in (r["trajetoria"] or [])],
+            "nome": r["pfr_player_name"], "ano": r["season"], "rodada": r["round"], "pick": r["pick"],
             "time_nfl": r["team"], "universidade": r["college"], "conferencia": r["conferencia"],
             "ranking_pre_draft": r["ranking_pre_draft"],
             "valores": {k: _limpo(r[f"v_{k}"]) for k in IDS},
@@ -249,7 +305,7 @@ def main() -> None:
             "faixa": [[_limpo(lo[i]), _limpo(hi[i])] for lo, hi in faixas],
             "desfecho": None if r["jardas"] is None else {
                 "jardas": r["jardas"], "alvos": r["alvos"], "recepcoes": r["recepcoes"], "tds": r["tds"],
-                "jogos": r["jogos"],
+                "jogos": r["jogos"], "jardas_temporada": r["jardas_temporada"],
                 "jardas_por_alvo": _limpo(r["jardas"] / r["alvos"]) if r["alvos"] >= MIN_ALVOS_EFICIENCIA else None,
             },
             "sem_gsis": bool(r["sem_gsis"]) if r["sem_gsis"] is not None else None,
@@ -274,6 +330,8 @@ def main() -> None:
         },
         "indicadores": INDICADORES, "descartados": DESCARTADOS,
         "jogadores": jogadores,
+        "times": imagens.times_nfl(args.atualizar),
+        "escolas": imagens.escolas({int(x) for x in wr["escola_id"].drop_nulls()}, args.atualizar),
         "validacao": validacao,
         "benchmark_ranking_pre_draft": benchmark,
         "cobertura": cobertura_por_ano(wr),
