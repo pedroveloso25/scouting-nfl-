@@ -13,12 +13,14 @@ uv run python -m app          # abre em http://127.0.0.1:8050
 
 Na primeira execução, a aplicação cria `data/filtro.duckdb` a partir do `wr.json` (alguns segundos). `PORTA=8060` muda a porta; `DEBUG=1` recarrega ao salvar.
 
+Fotos e logos (opcional, ~6 MB, recomendado antes de apresentar): `uv run python -m pipeline.imagens` baixa tudo para `app/assets/img/`. Sem isso, a aplicação usa as URLs remotas; sem internet, mostra uma silhueta. As imagens são de terceiros (NFL.com, ESPN, CFBD) e não são versionadas.
+
 ### Rotas
 
 | Rota | Conteúdo | Parâmetros |
 | --- | --- | --- |
-| `/` | Ranking de uma classe, com filtros, cenário e texto dinâmico | `?ano=2026&peso=20&niveis=power,g5&rodadas=1-3&min_ind=4` |
-| `/jogador/<id>` | Perfil individual (`id` = ano-pick, ex.: `2024-4`) | `?peso=20` |
+| `/` | Ranking de uma classe, com filtros, cenário, texto dinâmico e 3 visões | `?ano=2026&peso=20&niveis=power,g5&rodadas=1-3&min_ind=4&vista=cenarios` |
+| `/jogador/<id>` | Perfil individual (`id` = ano-pick, ex.: `2024-4`), com 6 subabas | `?peso=20&aba=comparaveis` |
 | `/comparar` | 2 a 4 WRs lado a lado | `?ids=2024-4,2024-9&peso=20` |
 | `/validacao` | A nota acerta? Validação retrospectiva | `?peso=20` |
 | `/metodologia` | Fontes, indicadores, regras do texto, limites | — |
@@ -45,12 +47,15 @@ pipeline/
   indicadores.py  fundamentação (origem, fonte, peso) + cálculo dos indicadores e percentis
   validacao.py    Spearman, Spearman parcial, resíduo sobre log(pick), bootstrap
   banco.py        wr.json -> data/filtro.duckdb (o banco que a aplicação consulta)
+  imagens.py      fotos, logos e cores (ligados por gsis_id e ID da escola) e download local
   __main__.py     orquestra tudo e grava web/data/wr.json, wr.js e o banco
 app/              a aplicação Dash (Etapa 3)
   dados.py        consultas parametrizadas ao DuckDB
   estado.py       URL <-> filtros e política de persistência entre rotas
   textos.py       regras do texto dinâmico (descrever, destacar, agir) e limiares
-  graficos.py     figuras Plotly
+  graficos.py     figuras Plotly (cada uma com a pergunta que responde)
+  modelos.py      comparáveis por k-NN e sua validação deixando um de fora
+  imagens.py      foto/logo local quando existe, senão remota, senão silhueta
   pages/          uma rota por arquivo
 web/              protótipo estático da Etapa II
 docs/memoria.md   memória da Etapa II
