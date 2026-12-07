@@ -1,4 +1,4 @@
-"""Pipeline completo: dados brutos -> indicadores -> validação -> web/data/wr.json (+ wr.js).
+"""Pipeline completo: dados brutos -> indicadores -> validação -> web/data/wr.json (+ wr.js) -> data/filtro.duckdb.
 
 Uso: uv run python -m pipeline [--atualizar]
 
@@ -16,7 +16,7 @@ from datetime import date
 import numpy as np
 import polars as pl
 
-from . import fontes
+from . import banco, fontes
 from .indicadores import (
     DESCARTADOS, IDS, INDICADORES, JANELA_REFERENCIA, LIMIAR_BREAKOUT, PESO_BASE, PESOS_ATLETICOS,
     PRIMEIRO_DRAFT, combine_wr, indicadores_producao, notas, percentil, producao_universitaria,
@@ -238,7 +238,7 @@ def main() -> None:
         if r["s_altura"] == "altura_listada":
             avisos.append("Altura listada pela CFBD, não medida no Combine.")
         jogadores.append({
-            "id": r["id"], "nome": r["pfr_player_name"], "ano": r["season"], "rodada": r["round"], "pick": r["pick"],
+            "id": r["id"], "gsis_id": r["gsis_id"], "nome": r["pfr_player_name"], "ano": r["season"], "rodada": r["round"], "pick": r["pick"],
             "time_nfl": r["team"], "universidade": r["college"], "conferencia": r["conferencia"],
             "ranking_pre_draft": r["ranking_pre_draft"],
             "valores": {k: _limpo(r[f"v_{k}"]) for k in IDS},
@@ -283,6 +283,7 @@ def main() -> None:
     texto = json.dumps(dados, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     (SAIDA / "wr.json").write_text(texto, encoding="utf-8")
     (SAIDA / "wr.js").write_text(f"window.DADOS = {texto};\n", encoding="utf-8")
+    banco.construir()
 
     base = validacao[PESOS_ATLETICOS.index(PESO_BASE)]["passados"]
     print(f"{len(jogadores)} WRs ({wr['season'].min()}–{wr['season'].max()}); validação com {validos.sum()} "
