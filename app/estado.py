@@ -24,6 +24,7 @@ NIVEIS = ["power", "g5", "fcs"]
 RODADAS = (1, 7)
 MAX_INDICADORES = 6
 MAX_COMPARAR = 4
+VISTAS = {"barras": "Ranking", "cenarios": "Quem muda com o cenário", "draft": "Nota × Draft"}
 
 
 def rotulo_cenario(peso: int) -> str:
@@ -38,6 +39,7 @@ class FiltrosRanking:
     rodada_min: int = RODADAS[0]
     rodada_max: int = RODADAS[1]
     min_ind: int = 0
+    vista: str = "barras"  # como o recorte é desenhado; não filtra nada
     avisos: tuple[str, ...] = field(default=(), compare=False)
 
     def ativos(self) -> dict[str, "FiltrosRanking"]:
@@ -93,7 +95,11 @@ def ler_ranking(query: dict, anos: list[int]) -> FiltrosRanking:
             avisos.append(f"O link pedia rodadas = “{query['rodadas']}”; usamos todas (1 a 7).")
 
     min_ind = _int(query.get("min_ind"), 0, range(MAX_INDICADORES + 1), "mínimo de indicadores", avisos)
-    return FiltrosRanking(ano, peso, niveis, rmin, rmax, min_ind, tuple(avisos))
+    vista = query.get("vista") or "barras"
+    if vista not in VISTAS:
+        avisos.append(f"O link pedia a visão “{vista}”, que não existe; mostramos o ranking.")
+        vista = "barras"
+    return FiltrosRanking(ano, peso, niveis, rmin, rmax, min_ind, vista, tuple(avisos))
 
 
 def query_ranking(f: FiltrosRanking) -> str:
@@ -105,6 +111,8 @@ def query_ranking(f: FiltrosRanking) -> str:
         q["rodadas"] = f"{f.rodada_min}-{f.rodada_max}"
     if f.min_ind:
         q["min_ind"] = f.min_ind
+    if f.vista != "barras":
+        q["vista"] = f.vista
     return "?" + urlencode(q, safe=",")
 
 

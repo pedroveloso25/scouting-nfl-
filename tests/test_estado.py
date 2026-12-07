@@ -19,6 +19,7 @@ def _ida_e_volta(f: FiltrosRanking) -> FiltrosRanking:
     FiltrosRanking(ano=2021, peso=40, niveis=("power",), rodada_min=1, rodada_max=3, min_ind=4),
     FiltrosRanking(ano=2010, peso=0, niveis=("g5", "fcs"), rodada_min=7, rodada_max=7),
     FiltrosRanking(ano=2025, niveis=()),  # nenhum nível marcado: recorte vazio, não "todos"
+    FiltrosRanking(ano=2021, vista="cenarios"),
 ])
 def test_url_reabre_a_mesma_visao(f):
     assert _ida_e_volta(f) == f
@@ -32,7 +33,7 @@ def test_sem_parametros_usa_padrao_sem_aviso():
 
 @pytest.mark.parametrize("query", [
     {"peso": "33"}, {"peso": "abc"}, {"ano": "1999"}, {"rodadas": "5-2"}, {"rodadas": "x"}, {"min_ind": "9"},
-    {"niveis": "power,xyz"},
+    {"niveis": "power,xyz"}, {"vista": "pizza"},
 ])
 def test_parametro_invalido_nao_quebra_e_avisa(query):
     f = ler_ranking(query, ANOS)

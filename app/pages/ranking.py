@@ -1,14 +1,16 @@
-"""Rota /: ranking de uma classe do Draft, com filtros, cenário e texto dinâmico.
+"""Rota /: ranking de uma classe do Draft, com filtros, cenário, texto dinâmico e três visões do recorte.
 
-Parâmetros: ?ano=2026&peso=20&niveis=power,g5&rodadas=1-3&min_ind=4
+Parâmetros: ?ano=2026&peso=20&niveis=power,g5&rodadas=1-3&min_ind=4&vista=cenarios
 """
 
 import dash
 from dash import Input, Output, State, callback, dcc, html, no_update
 
-from .. import dados, graficos
+from .. import dados, graficos, imagens
 from ..componentes import avisos, caixa_textos, carregando, controle_peso, estado_vazio
-from ..estado import MAX_INDICADORES, NIVEIS, PESO_BASE, RODADAS, FiltrosRanking, ler_ranking, query_ranking, query_peso
+from ..estado import (
+    MAX_INDICADORES, NIVEIS, PESO_BASE, PESOS, RODADAS, VISTAS, FiltrosRanking, ler_ranking, query_peso, query_ranking,
+)
 from ..textos import textos_ranking
 
 dash.register_page(__name__, path="/", name="Ranking", title="Ranking · Filtro de Promessas")
@@ -48,19 +50,57 @@ def layout(**query):
         ]),
         html.Div(id="rk-avisos-classe"),
         carregando(html.Div(id="rk-textos")),
-        html.Div(className="legenda", **{"aria-hidden": "true"}, children=[
-            html.Span([html.I(className="leg-nota"), "percentil composto"]),
-            html.Span([html.I(className="leg-banda"), "faixa possível se os testes não realizados tivessem qualquer resultado"]),
-            html.Span([html.I(className="leg-mediana"), "mediana do grupo (50)"]),
-        ]),
-        carregando(html.Div(id="rk-grafico")),
+        dcc.Tabs(id="rk-vista", value=f.vista, className="subabas", children=[
+            dcc.Tab(label=rotulo, value=chave, className="subaba", selected_className="subaba-ativa")
+            for chave, rotulo in VISTAS.items()]),
+        carregando(html.Div(id="rk-grafico", className="conteudo-aba")),
+    ])
+
+
+def _filtros(ano, niveis, rodadas, min_ind, peso, vista) -> FiltrosRanking:
+    return FiltrosRanking(ano=ano, peso=peso, niveis=tuple(n for n in NIVEIS if n in (niveis or [])),
+                          rodada_min=rodadas[0], rodada_max=rodadas[1], min_ind=min_ind, vista=vista)
+
+
+def _legenda(itens):
+    return html.Div(className="legenda", **{"aria-hidden": "true"},
+                    children=[html.Span([html.I(className=c), t]) for c, t in itens])
+
+
+def _barras(lista):
+    fig = graficos.barras_ranking(lista, [imagens.foto(j) for j in lista],
+                                  [imagens.time(j["time_sigla"])["logo"] for j in lista])
+    return html.Div([
+        _legenda([("leg-nota", "percentil composto"),
+                  ("leg-banda", "faixa possível se os testes não realizados tivessem qualquer resultado"),
+                  ("leg-mediana", "mediana do grupo (50)")]),
+        dcc.Graph(id="rk-barras", figure=fig, config=graficos.CONFIG, clear_on_unhover=True),
         html.P("Clique numa barra para abrir o perfil do jogador.", className="nota-rodape"),
     ])
 
 
-def _filtros(ano, niveis, rodadas, min_ind, peso) -> FiltrosRanking:
-    return FiltrosRanking(ano=ano, peso=peso, niveis=tuple(n for n in NIVEIS if n in (niveis or [])),
-                          rodada_min=rodadas[0], rodada_max=rodadas[1], min_ind=min_ind)
+def _cenarios(f):
+    linhas = dados.notas_cenarios(f).to_dicts()
+    posicao, contagem = {}, {}
+    for r in linhas:  # já vem ordenado por peso e nota: a posição é a ordem de chegada em cada peso
+        contagem[r["peso"]] = contagem.get(r["peso"], 0) + 1
+        r["posicao"] = contagem[r["peso"]]
+    top = min(15, max(contagem.values()))
+    return html.Div([
+        html.P(f"Posição de cada jogador no recorte em cada cenário, de 0% a 50% de peso atlético (top {top}). Azul = "
+               "entra ou sai do top 10 conforme o cenário; cinza = fica do mesmo lado do corte em todos. A faixa cinza "
+               "marca o cenário atual. Uma decisão que depende de um jogador azul depende da hipótese sobre o Combine.",
+               className="nota-rodape"),
+        dcc.Graph(figure=graficos.bump_cenarios(linhas, PESOS, f.peso, top), config=graficos.CONFIG),
+    ])
+
+
+def _draft(lista):
+    return html.Div([
+        html.P(graficos.LEGENDA_SLOPE + " Entre parênteses: pick (esquerda) e percentil da nota (direita).",
+               className="nota-rodape"),
+        dcc.Graph(figure=graficos.slope_nota_pick(lista), config=graficos.CONFIG),
+    ])
 
 
 @callback(
@@ -68,13 +108,14 @@ def _filtros(ano, niveis, rodadas, min_ind, peso) -> FiltrosRanking:
     Output("rk-grafico", "children"),
     Output("url-atual", "data", allow_duplicate=True), Output("estado-global", "data", allow_duplicate=True),
     Input("rk-ano", "value"), Input("rk-niveis", "value"), Input("rk-rodadas", "value"), Input("rk-min-ind", "value"),
-    Input("rk-peso", "value"),
+    Input("rk-peso", "value"), Input("rk-vista", "value"),
     prevent_initial_call="initial_duplicate",
 )
-def atualizar(ano, niveis, rodadas, min_ind, peso):
-    f = _filtros(ano, niveis, rodadas, min_ind, peso)
+def atualizar(ano, niveis, rodadas, min_ind, peso, vista):
+    f = _filtros(ano, niveis, rodadas, min_ind, peso, vista)
     lista = dados.ranking(f).to_dicts()
-    ultimo = dados.meta()["ultima_temporada_completa"] - dados.meta()["janela_nfl_temporadas"] + 1
+    m = dados.meta()
+    ultimo = m["ultima_temporada_completa"] - m["janela_nfl_temporadas"] + 1
 
     # Para o estado vazio: quantos apareceriam tirando um filtro por vez
     n_sem = {nome: dados.contar(alt) for nome, alt in f.ativos().items()} if not lista else {}
@@ -90,12 +131,15 @@ def atualizar(ano, niveis, rodadas, min_ind, peso):
         avisos_classe.append("Classe sem 3 temporadas completas na NFL: dá para comparar a nota com o pick real, "
                              "mas ainda não com a produção.")
 
-    if lista:
-        grafico = dcc.Graph(id="rk-barras", figure=graficos.barras_ranking(lista),
-                            config={"displayModeBar": False}, clear_on_unhover=True)
-    else:
+    if not lista:
         grafico = estado_vazio("Nenhum registro atende a esta combinação de filtros.",
                                textos["agir"][0].replace("**", ""))
+    elif vista == "cenarios":
+        grafico = _cenarios(f)
+    elif vista == "draft":
+        grafico = _draft(lista)
+    else:
+        grafico = _barras(lista)
 
     q = query_ranking(f)
     return (f"Ranking da classe de {ano}", avisos(avisos_classe), caixa_textos(textos), grafico,
