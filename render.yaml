@@ -1,0 +1,13 @@
+# Deploy no Render (plano gratuito). O Render lê este arquivo ao criar o serviço a partir do repositório.
+# O plano gratuito hiberna após ~15 min sem acesso; o primeiro acesso depois disso leva ~1 min.
+services:
+  - type: web
+    name: filtro-de-promessas
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app.wsgi:server --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /metodologia
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
