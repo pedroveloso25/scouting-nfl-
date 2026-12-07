@@ -3,7 +3,7 @@
 ## Projeto
 "Filtro de Promessas" é o projeto da disciplina Visualização de Dados (PSAE00218, UFPB). A equipe é Pedro Veloso, Vítor Batista e Ricardo César; o professor é Jorge H. N. Viana.
 
-O produto é um HTML interativo. Ele ajuda um Diretor de Scouting a avaliar prospectos de **Wide Receiver** para o NFL Draft, combinando perfil atlético (Combine) e produção universitária.
+O produto é uma aplicação Dash multipágina (Etapa 3); o HTML estático da Etapa II fica em `web/` como protótipo. Ele ajuda um Diretor de Scouting a avaliar prospectos de **Wide Receiver** para o NFL Draft, combinando perfil atlético (Combine) e produção universitária.
 
 **Pergunta de decisão:** como este WR se compara a WRs draftados antes, em perfil atlético e em produção universitária ajustada à oportunidade? E o quanto esse tipo de perfil se traduziu em produção nas 3 primeiras temporadas na NFL?
 
@@ -35,7 +35,9 @@ Detalhes no documento "Filtro de Promessas — Plano da Etapa II", seção "Plan
 
 ## Ambiente
 - uv + Python 3.12. `link-mode = "copy"` é necessário porque o repositório está no OneDrive.
-- Sem Streamlit. O produto final é HTML estático; exploração de dados é feita em scripts Python.
+- Sem Streamlit. O produto da Etapa 3 é Dash (`uv run python -m app`); exploração de dados é feita em scripts Python.
+- A URL é a fonte da verdade do estado da interface (`app/estado.py`). Todo controle novo entra na query string.
+- Regras do texto dinâmico ficam em `app/textos.py`, sem Dash nem banco, com teste em `tests/test_textos.py`.
 
 ## Commits
 - Mensagens em Conventional Commits, com título de até 72 caracteres e corpo explicando o porquê.

@@ -2,9 +2,28 @@
 
 Projeto da disciplina Visualização de Dados (PSAE00218, UFPB). Ajuda um Diretor de Scouting a avaliar prospectos de Wide Receiver combinando perfil atlético (Combine) com produção universitária, sempre comparados a WRs draftados de 2010 a 2023, e mostra o quanto esse perfil se traduziu em produção nas 3 primeiras temporadas na NFL.
 
-## Abrir o produto
+## Rodar a aplicação (Etapa 3, Dash)
 
-Abra `web/index.html` no navegador (duplo clique serve). Os dados já vêm em `web/data/`, sem precisar de chave nem de Python.
+Requer [uv](https://docs.astral.sh/uv/). Os dados processados já vêm no repositório (`web/data/wr.json`), sem precisar de chave.
+
+```sh
+uv sync
+uv run python -m app          # abre em http://127.0.0.1:8050
+```
+
+Na primeira execução, a aplicação cria `data/filtro.duckdb` a partir do `wr.json` (alguns segundos). `PORTA=8060` muda a porta; `DEBUG=1` recarrega ao salvar.
+
+### Rotas
+
+| Rota | Conteúdo | Parâmetros |
+| --- | --- | --- |
+| `/` | Ranking de uma classe, com filtros, cenário e texto dinâmico | `?ano=2026&peso=20&niveis=power,g5&rodadas=1-3&min_ind=4` |
+| `/jogador/<id>` | Perfil individual (`id` = ano-pick, ex.: `2024-4`) | `?peso=20` |
+| `/comparar` | 2 a 4 WRs lado a lado | `?ids=2024-4,2024-9&peso=20` |
+| `/validacao` | A nota acerta? Validação retrospectiva | `?peso=20` |
+| `/metodologia` | Fontes, indicadores, regras do texto, limites | — |
+
+A URL guarda o estado: um link copiado reabre a mesma visão. O protótipo estático da Etapa II continua em `web/index.html`.
 
 ## Regenerar os dados
 
@@ -15,7 +34,7 @@ uv sync
 cp .env.example .env          # preencha CFBD_API_KEY (chave gratuita em collegefootballdata.com)
 uv run python -m pipeline     # ~1 min; usa o cache de data/raw/ se existir
 uv run python -m pipeline --atualizar   # baixa tudo de novo (nflverse + ~45 chamadas à CFBD)
-uv run pytest                 # regras de negócio (não testou, desfecho 0, percentis, Spearman)
+uv run pytest                 # regras de dados, URL <-> filtros e regras do texto dinâmico
 ```
 
 ## Estrutura
@@ -25,8 +44,15 @@ pipeline/
   fontes.py       download e cache dos dados brutos (nflverse, CFBD)
   indicadores.py  fundamentação (origem, fonte, peso) + cálculo dos indicadores e percentis
   validacao.py    Spearman, Spearman parcial, resíduo sobre log(pick), bootstrap
-  __main__.py     orquestra tudo e grava web/data/wr.json e wr.js
-web/              o produto: index.html + app.js + estilo.css (sem dependências externas)
+  banco.py        wr.json -> data/filtro.duckdb (o banco que a aplicação consulta)
+  __main__.py     orquestra tudo e grava web/data/wr.json, wr.js e o banco
+app/              a aplicação Dash (Etapa 3)
+  dados.py        consultas parametrizadas ao DuckDB
+  estado.py       URL <-> filtros e política de persistência entre rotas
+  textos.py       regras do texto dinâmico (descrever, destacar, agir) e limiares
+  graficos.py     figuras Plotly
+  pages/          uma rota por arquivo
+web/              protótipo estático da Etapa II
 docs/memoria.md   memória da Etapa II
 scripts/explorar.py  inspeção rápida dos dados brutos no terminal
 tests/            testes das regras de dados
