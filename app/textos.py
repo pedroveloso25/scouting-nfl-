@@ -189,7 +189,15 @@ def textos_ranking(lista: list[dict], f: FiltrosRanking, *, rotulos_nivel: dict[
             out["destacar"].append(f"No cenário {rotulo_cenario(f.peso)}, o líder muda: na base era "
                                    f"{lista_base[0]['nome']}.")
 
-    # Agir
+    # Agir. Classe com desfecho: a decisão já foi tomada; a ação útil é calibrar a confiança na nota.
+    if f.ano <= ultimo_ano_com_desfecho:
+        alvos = [j["nome"] for j in acima[:3] + abaixo[:2]]
+        out["agir"].append(
+            f"Classe com desfecho conhecido: abra o perfil de {_lista(alvos)} e confira se a divergência entre nota e "
+            "Draft se confirmou na NFL. É assim que se calibra o quanto confiar na nota nas classes atuais."
+            if alvos else "Classe com desfecho conhecido e sem divergência relevante entre nota e Draft: compare a "
+            "ordem com a produção real na tela Validação.")
+        return out
     if acima:
         out["agir"].append(f"Priorize a revisão de vídeo de {_lista([j['nome'] for j in acima[:3]])}: o perfil "
                            "nos dados é melhor que a posição no Draft. Antes de concluir, verifique o que o mercado "
@@ -268,7 +276,26 @@ def textos_perfil(j: dict, *, peso: int, jardas_vizinhos: list[float], mediana_r
     else:
         out["destacar"].append("Sem identificador na base da NFL: desfecho indisponível.")
 
-    # Agir
+    # Agir. Com desfecho conhecido, a pergunta muda de "o que fazer" para "a nota acertou aqui?".
+    med, n_rod = mediana_rodada
+    if j.get("tem_desfecho") and med is not None and n_rod >= VIZINHOS_MIN:
+        lado = "acima" if j["jardas"] >= med else "abaixo"
+        if j["nota"] >= NOTA_ALTA and lado == "abaixo":
+            frase = ("Em retrospecto, a nota alta não se confirmou: ele ficou abaixo da mediana da rodada. Vale "
+                     "entender o que a nota não viu (lesão, contexto, papel no ataque) antes de confiar em perfis "
+                     "parecidos.")
+        elif j["nota"] <= NOTA_BAIXA and lado == "acima":
+            frase = ("Em retrospecto, a nota baixa não se confirmou: ele produziu acima da mediana da rodada. É um "
+                     "lembrete de que a nota é segunda opinião: o que ela não mede pesou aqui.")
+        elif NOTA_BAIXA < j["nota"] < NOTA_ALTA:
+            frase = (f"A nota era intermediária e ele produziu {lado} da mediana da rodada: caso sem sinal forte "
+                     "para calibrar a confiança na nota.")
+        else:
+            frase = (f"Em retrospecto, nota e desfecho são coerentes (nota {'alta' if j['nota'] >= NOTA_ALTA else 'baixa'}"
+                     f", produção {lado} da mediana da rodada): serve de referência para perfis parecidos nas "
+                     "classes atuais.")
+        out["agir"].append(frase)
+        return out
     if amp > FAIXA_LARGA:
         out["agir"].append(f"Antes de usar esta nota, obtenha os números de Pro Day de {_testes_faltando(j)}.")
     if j["nota"] >= NOTA_ALTA and j["rodada"] >= RODADA_TARDIA:
@@ -347,7 +374,8 @@ def textos_comparar(js: list[dict], *, peso: int) -> dict:
 
 
 # ---------- Validação ----------
-def textos_validacao(m: dict, peso: int, parcial_por_peso: dict[int, float]) -> dict:
+def textos_validacao(m: dict, peso: int, parcial_por_peso: dict[int, float],
+                     por_classe: list[dict] | None = None) -> dict:
     """`m`: métricas do peso atual, por nome ("passados.parcial_nota_desfecho_dado_pick" -> {valor, ic_min, ...})."""
     parcial = m["passados.parcial_nota_desfecho_dado_pick"]
     pick = m["passados.pick_x_desfecho"]
@@ -369,6 +397,14 @@ def textos_validacao(m: dict, peso: int, parcial_por_peso: dict[int, float]) -> 
     if seg["ic_min"] <= 0 <= seg["ic_max"]:
         out["destacar"].append(f"Nos Drafts de 2017 a 2023 o sinal cai para {f(seg['valor'])} e o intervalo "
                                "inclui zero: ele pode estar enfraquecendo.")
+    classes = [r for r in (por_classe or []) if r["metrica"] == "nota_x_desfecho"]
+    if classes:
+        positivas = sum(r["ic_min"] > 0 for r in classes)
+        n_medio = round(sum(r["n"] for r in classes) / len(classes))
+        out["destacar"].append(
+            f"Classe a classe (cerca de {n_medio} WRs cada), o intervalo da nota × produção fica acima de zero em "
+            f"{positivas} de {len(classes)} classes. Amostras desse tamanho são pequenas demais para julgar a nota "
+            "por uma classe só: o sinal aparece no conjunto.")
     melhor = max(parcial_por_peso, key=parcial_por_peso.get)
     if melhor != peso and parcial_por_peso[melhor] - parcial_por_peso[peso] >= 0.02:
         out["agir"].append(f"Com {melhor}% de peso atlético a validação é um pouco melhor "

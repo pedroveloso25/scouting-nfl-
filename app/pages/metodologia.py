@@ -59,6 +59,44 @@ def layout(**_):
             ["Tudo acima", "Fica na URL: um link copiado reabre a mesma visão", "Permite compartilhar a análise"],
         ]),
 
+        html.H3("Gráficos e a pergunta que cada um responde"),
+        _tabela(["Tela", "Gráfico", "Pergunta do Diretor", "Por que esta forma"], [
+            ["Ranking", "Barras com faixa", "Quem tem o melhor perfil na classe, e o quanto a ordem depende dos testes "
+             "não realizados?", "Comparar magnitudes numa lista ordenada; a faixa mostra a incerteza sem esconder a nota"],
+            ["Ranking", "Bump chart dos cenários", "Quem entra e quem sai do topo quando o peso do Combine muda?",
+             "Mostra a mudança de posição entre os 6 cenários de uma vez, em vez de 6 rankings lado a lado"],
+            ["Ranking", "Slope chart nota × Draft", "Onde a nota discorda do mercado?",
+             "Duas ordens do mesmo grupo; linhas que cruzam muito são as divergências"],
+            ["Perfil", "Radar de percentis", "Onde ele está, eixo a eixo?", "Seis medidas na mesma escala (percentil); "
+             "eixo sem dado interrompe a linha"],
+            ["Perfil", "Beeswarm em múltiplos pequenos", "O que o percentil quer dizer em valores reais (segundos, "
+             "polegadas, %)?", "Mostra o jogador sobre a distribuição inteira, com cada WR do grupo identificável"],
+            ["Perfil", "Barras da trajetória", "Quando ele passou a dominar o ataque?",
+             "Temporadas discretas; o limiar de breakout como linha de referência"],
+            ["Perfil", "Pontos dos comparáveis", "Jogadores parecidos, quanto produziram?",
+             "Dispersão grande: mostrar cada vizinho evita que uma média esconda a variação"],
+            ["Perfil", "Linha por cenário", "A posição dele depende da hipótese sobre o Combine?",
+             "Seis cenários ordenados; a faixa mostra a incerteza por teste ausente"],
+            ["Validação", "Calibração por decil", "Quem tem nota alta produziu mais, comparado ao pick?",
+             "Dois painéis no mesmo eixo; mediana e metade central em vez de uma nuvem de 442 pontos"],
+            ["Validação", "Múltiplos pequenos por classe", "O sinal é estável no tempo?",
+             "Um ponto com IC por classe; mostra que classes isoladas são amostras pequenas"],
+        ]),
+
+        html.H3("Comparáveis históricos (k vizinhos mais próximos)"),
+        html.P("Para cada jogador, os 10 WRs de 2010–2023 com os percentis mais parecidos. A distância é a raiz da média "
+               "dos quadrados das diferenças de percentil, só nos indicadores medidos nos dois (teste ausente não é "
+               "imputado), e exige ao menos 4 indicadores em comum. Validação: cada WR do grupo é deixado de fora e "
+               "“previsto” pela mediana das jardas dos seus 10 vizinhos; a correlação com a produção real aparece na aba "
+               "Comparáveis. Limites: o intervalo de confiança não refaz a busca de vizinhos a cada reamostra (é um pouco "
+               "otimista), e os WRs com menos de 4 indicadores ficam fora dessa validação. É semelhança, não previsão."),
+
+        html.H3("Imagens"),
+        html.P("Fotos dos jogadores: NFL.com, via nflverse (load_players), ligadas pelo gsis_id. Logos e cores dos times "
+               "da NFL: ESPN, via nflverse (load_teams). Logos das universidades: College Football Data API (/teams), "
+               "ligados pelo ID da escola. Uso acadêmico e não comercial, sem afiliação com a NFL, os times, a ESPN ou a "
+               "CFBD. As imagens não são versionadas no repositório; `python -m pipeline.imagens` as baixa."),
+
         html.H3("Limites"),
         html.Ul([
             html.Li("A nota não vê lesões, entrevistas, vídeo, esquema, quarterback, força das defesas nem contexto do time."),

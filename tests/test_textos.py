@@ -168,3 +168,40 @@ def test_comparar_conta_indicadores_so_com_dado_nos_dois():
     b = jog("b", nota=60, pcts={k: 60.0 for k in IDS}, ausente=("vertical",))
     t = tudo(textos_comparar([a, b], peso=20))
     assert "Nos 5 indicadores" in t and "1 indicador fica fora" in t
+
+
+# ---------- classes com desfecho conhecido ----------
+def test_ranking_de_classe_antiga_nao_recomenda_revisao_de_video():
+    lista = classe([90, 80, 60, 50, 40])
+    lista[1] = jog("2026-9", nota=80, rodada=4, pick=120)
+    t = ranking(lista, FiltrosRanking(ano=2015), ultimo_ano_com_desfecho=2023)
+    assert "revisão de vídeo" not in tudo(t)
+    assert "calibra" in t["agir"][0] and "Jogador 2026-9" in t["agir"][0]
+
+
+def test_perfil_antigo_nota_alta_que_nao_se_confirmou():
+    j = jog(nota=85, rodada=1, tem_desfecho=True, jardas=300, jogos=40, ano=2015)
+    t = perfil(j, mediana_rodada=(2000.0, 60))
+    assert len(t["agir"]) == 1 and "não se confirmou" in t["agir"][0]
+
+
+def test_perfil_antigo_nota_baixa_que_produziu():
+    j = jog(nota=10, rodada=5, tem_desfecho=True, jardas=3000, jogos=47, ano=2016)
+    assert "nota baixa não se confirmou" in perfil(j, mediana_rodada=(200.0, 60))["agir"][0]
+
+
+def test_perfil_antigo_com_rodada_de_amostra_pequena_nao_calibra():
+    j = jog(nota=85, rodada=1, tem_desfecho=True, jardas=300, jogos=40, ano=2015)
+    assert "Em retrospecto" not in tudo(perfil(j, mediana_rodada=(2000.0, VIZINHOS_MIN - 1)))
+
+
+def test_validacao_avisa_que_classe_isolada_e_amostra_pequena():
+    from app.textos import textos_validacao
+    met = lambda v, lo, hi, n=442: {"valor": v, "ic_min": lo, "ic_max": hi, "n": n}
+    m = {"passados.parcial_nota_desfecho_dado_pick": met(0.15, 0.07, 0.24),
+         "passados.pick_x_desfecho": met(0.63, 0.58, 0.68), "passados.nota_x_desfecho": met(0.36, 0.27, 0.44),
+         "passados_segunda_metade.parcial_nota_desfecho_dado_pick": met(0.11, -0.01, 0.23)}
+    classes = [{"metrica": "nota_x_desfecho", "ic_min": lo, "n": 32} for lo in (0.1, -0.2, -0.3)]
+    t = tudo(textos_validacao(m, 20, {0: 0.17, 20: 0.15}, classes))
+    assert "1 de 3 classes" in t and "pequenas demais" in t
+    assert "pode estar enfraquecendo" in t

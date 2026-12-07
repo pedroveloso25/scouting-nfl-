@@ -51,8 +51,12 @@ def atualizar(peso, estado):
     df = dados.validacao(peso)
     m = {f"{r['recorte']}.{r['metrica']}": r for r in df.iter_rows(named=True)}
     sens = dados.validacao_todos_pesos("passados", "parcial_nota_desfecho_dado_pick")
-    textos = textos_validacao(m, peso, dict(zip(sens["peso"], sens["valor"])))
+    classes = dados.validacao_por_classe(peso).to_dicts()
+    textos = textos_validacao(m, peso, dict(zip(sens["peso"], sens["valor"])), classes)
+    meta = dados.meta()
+    ultimo = meta["ultima_temporada_completa"] - meta["janela_nfl_temporadas"] + 1
     disc = dados.discrepancias(peso)
+    cal_nota = dados.calibracao(peso, "nota").to_dicts()
 
     def tabela_disc(tipo):
         d = disc.filter(disc["tipo"] == tipo).head(5)
@@ -85,8 +89,24 @@ def atualizar(peso, estado):
                        "IC 95%.", className="nota-rodape"),
                 dcc.Graph(figure=graficos.sensibilidade_validacao(
                     PESOS, sens["valor"].to_list(), sens["ic_min"].to_list(), sens["ic_max"].to_list(), peso),
-                    config={"displayModeBar": False}),
+                    config=graficos.CONFIG),
             ]),
+        ]),
+        html.Div(className="cartao", children=[
+            html.P("Quem tem nota alta produziu mais?", className="titulo-grafico"),
+            html.P(f"Os {sum(r['n'] for r in cal_nota)} WRs de 2010–2023 divididos em 10 grupos iguais, pela nota (esquerda) e pelo pick real "
+                   "(direita). Ponto = mediana de jardas nas 3 primeiras temporadas; barra clara = metade central "
+                   "(25% a 75%). Se a nota ordenasse a produção tão bem quanto o Draft, os dois painéis teriam a mesma "
+                   "escada.", className="nota-rodape"),
+            dcc.Graph(figure=graficos.calibracao(cal_nota, dados.calibracao(peso, "pick").to_dicts()),
+                      config=graficos.CONFIG),
+        ]),
+        html.Div(className="cartao", children=[
+            html.P("O sinal é estável entre as classes?", className="titulo-grafico"),
+            html.P("Spearman por classe do Draft, com intervalo de 95% (bootstrap). Cada classe tem cerca de 30 WRs, "
+                   "por isso os intervalos são largos: olhe a tendência, não uma classe isolada.",
+                   className="nota-rodape"),
+            dcc.Graph(figure=graficos.por_classe(classes, ultimo), config=graficos.CONFIG),
         ]),
         html.H3("Maiores discrepâncias (nota × jardas acima do esperado pelo pick)"),
         html.Div(className="perfil-grade", children=[
