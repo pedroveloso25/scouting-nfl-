@@ -1,0 +1,159 @@
+"""Acesso aos dados: consultas parametrizadas ao DuckDB gerado pelo pipeline.
+
+Toda consulta usa parâmetros (?), nunca texto do usuário colado no SQL. As páginas não escrevem SQL: pedem
+DataFrames prontos a este módulo. Se o banco faltar, ele é reconstruído a partir do wr.json versionado; se
+o wr.json também faltar, a aplicação para com uma mensagem dizendo como gerar os dados.
+"""
+
+import json
+import threading
+from functools import lru_cache
+
+import duckdb
+import polars as pl
+
+from pipeline.banco import ARQ_DB, ARQ_JSON, NIVEIS, construir
+
+from .estado import FiltrosRanking
+
+
+class DadosIndisponiveis(RuntimeError):
+    pass
+
+
+_trava = threading.Lock()
+_con: duckdb.DuckDBPyConnection | None = None
+
+
+def _conexao() -> duckdb.DuckDBPyConnection:
+    global _con
+    with _trava:
+        if _con is None:
+            if not ARQ_JSON.exists():
+                raise DadosIndisponiveis(
+                    f"Não encontrei {ARQ_JSON.name}. Gere os dados com `uv run python -m pipeline` "
+                    "(precisa de CFBD_API_KEY no .env) ou restaure web/data/wr.json do repositório.")
+            if not ARQ_DB.exists() or ARQ_DB.stat().st_mtime < ARQ_JSON.stat().st_mtime:
+                construir()
+            _con = duckdb.connect(str(ARQ_DB), read_only=True)
+        return _con
+
+
+def _sql(consulta: str, params: list | None = None) -> pl.DataFrame:
+    # cursor() por consulta: a conexão do DuckDB não deve ser compartilhada entre threads do servidor
+    return _conexao().cursor().sql(consulta, params=params or None).pl()
+
+
+# ---------- tabelas pequenas e estáveis: lidas uma vez ----------
+@lru_cache
+def meta() -> dict:
+    return {k: json.loads(v) for k, v in _sql("SELECT chave, valor FROM meta").iter_rows()}
+
+
+@lru_cache
+def indicadores() -> list[dict]:
+    return _sql("SELECT * FROM indicadores").to_dicts()
+
+
+@lru_cache
+def anos() -> list[int]:
+    return _sql("SELECT DISTINCT ano FROM jogadores ORDER BY ano DESC")["ano"].to_list()
+
+
+@lru_cache
+def ids_existentes() -> frozenset[str]:
+    return frozenset(_sql("SELECT id FROM jogadores")["id"].to_list())
+
+
+@lru_cache
+def opcoes_jogadores() -> list[dict]:
+    df = _sql("SELECT id, nome, ano, pick FROM jogadores ORDER BY ano DESC, pick")
+    return [{"label": f"{r['nome']} ({r['ano']}, pick {r['pick']})", "value": r["id"]} for r in df.iter_rows(named=True)]
+
+
+def rotulo_nivel(chave: str) -> str:
+    return NIVEIS[chave][0]
+
+
+def janela_referencia() -> tuple[int, int]:
+    return tuple(meta()["janela_referencia"])
+
+
+# ---------- consultas que dependem do estado da interface ----------
+_FILTRO_RANKING = """
+    FROM jogadores j JOIN notas n USING (id)
+    WHERE n.peso = $peso AND j.ano = $ano AND n.nota IS NOT NULL
+      AND j.rodada BETWEEN $rmin AND $rmax
+      AND j.n_medidos >= $min_ind
+      AND list_contains($niveis, j.nivel)
+"""
+
+
+def _params(f: FiltrosRanking, peso: int | None = None) -> dict:
+    return {"peso": f.peso if peso is None else peso, "ano": f.ano, "rmin": f.rodada_min, "rmax": f.rodada_max,
+            "min_ind": f.min_ind, "niveis": list(f.niveis)}
+
+
+def ranking(f: FiltrosRanking, peso: int | None = None) -> pl.DataFrame:
+    """Jogadores do recorte com nota e faixa no peso pedido (padrão: o do filtro), da maior nota para a menor."""
+    return _sql(f"SELECT j.*, n.nota, n.faixa_min, n.faixa_max {_FILTRO_RANKING} ORDER BY n.nota DESC, j.pick",
+                _params(f, peso))
+
+
+def contar(f: FiltrosRanking) -> int:
+    return _sql(f"SELECT count(*) AS n {_FILTRO_RANKING}", _params(f))["n"][0]
+
+
+def jogador(id_: str, peso: int) -> dict | None:
+    df = _sql("""SELECT j.*, n.nota, n.faixa_min, n.faixa_max FROM jogadores j JOIN notas n USING (id)
+                 WHERE j.id = ? AND n.peso = ?""", [id_, peso])
+    return df.row(0, named=True) if df.height else None
+
+
+def jogadores(ids: list[str], peso: int) -> list[dict]:
+    if not ids:
+        return []
+    df = _sql("""SELECT j.*, n.nota, n.faixa_min, n.faixa_max FROM jogadores j JOIN notas n USING (id)
+                 WHERE list_contains(?, j.id) AND n.peso = ?""", [ids, peso])
+    por_id = {r["id"]: r for r in df.iter_rows(named=True)}
+    return [por_id[i] for i in ids if i in por_id]
+
+
+def notas_por_peso(id_: str) -> pl.DataFrame:
+    return _sql("SELECT peso, nota, faixa_min, faixa_max FROM notas WHERE id = ? ORDER BY peso", [id_])
+
+
+def jardas_vizinhos_por_nota(nota: float, peso: int, excluir: str, raio: float = 5) -> list[float]:
+    """Desfecho (jardas em 3 temporadas) dos WRs do grupo de comparação com nota a até `raio` pontos."""
+    ini, fim = janela_referencia()
+    return _sql("""SELECT j.jardas FROM jogadores j JOIN notas n USING (id)
+                   WHERE n.peso = ? AND j.ano BETWEEN ? AND ? AND j.tem_desfecho AND j.id <> ?
+                     AND abs(n.nota - ?) <= ?""", [peso, ini, fim, excluir, nota, raio])["jardas"].to_list()
+
+
+def mediana_jardas_rodada(rodada: int) -> tuple[float | None, int]:
+    ini, fim = janela_referencia()
+    r = _sql("""SELECT median(jardas) AS m, count(*) AS n FROM jogadores
+                WHERE rodada = ? AND ano BETWEEN ? AND ? AND tem_desfecho""", [rodada, ini, fim]).row(0)
+    return r[0], r[1]
+
+
+def validacao(peso: int) -> pl.DataFrame:
+    return _sql("SELECT * FROM validacao WHERE peso = ?", [peso])
+
+
+def validacao_todos_pesos(recorte: str, metrica: str) -> pl.DataFrame:
+    return _sql("SELECT * FROM validacao WHERE recorte = ? AND metrica = ? ORDER BY peso", [recorte, metrica])
+
+
+def discrepancias(peso: int) -> pl.DataFrame:
+    return _sql("""SELECT d.tipo, d.ordem, j.id, j.nome, j.ano, j.pick, j.jardas, n.nota
+                   FROM discrepancias d JOIN jogadores j USING (id) JOIN notas n ON n.id = d.id AND n.peso = d.peso
+                   WHERE d.peso = ? ORDER BY d.tipo, d.ordem""", [peso])
+
+
+@lru_cache
+def tabela(nome: str) -> pl.DataFrame:
+    if nome not in {"descartados", "cobertura", "nao_testou"}:
+        raise ValueError(nome)  # nome de tabela não pode ser parâmetro; por isso a lista fechada
+    return _sql(f"SELECT * FROM {nome}")

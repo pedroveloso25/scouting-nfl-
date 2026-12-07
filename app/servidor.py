@@ -1,0 +1,80 @@
+"""Aplicação Dash: layout global, menu com estado e sincronização da URL.
+
+Como a URL acompanha o estado sem recarregar a página:
+1. o callback principal de cada página grava em `url-atual` o caminho + query que descrevem a visão;
+2. um callback no navegador (clientside) troca a URL com history.replaceState.
+replaceState não dispara a navegação do Dash, então a página não é redesenhada a cada clique (o que tiraria
+o foco do controle). Quando alguém cola o link em outra aba, o Dash entrega a query ao layout(**kwargs) da
+página, que monta os controles a partir dela.
+
+`estado-global` guarda o peso (vale em todas as rotas) e a última query do Ranking, para o menu "Ranking"
+devolver o usuário ao recorte em que ele estava.
+"""
+
+from pathlib import Path
+
+import dash
+from dash import Dash, Input, Output, clientside_callback, dcc, html
+
+from .estado import PESO_BASE, query_peso, rotulo_cenario
+
+PASTA = Path(__file__).parent
+
+app = Dash(
+    "app", use_pages=True, pages_folder=str(PASTA / "pages"), assets_folder=str(PASTA / "assets"),
+    title="Filtro de Promessas", suppress_callback_exceptions=True,
+)
+server = app.server  # para servidores WSGI (gunicorn) no deploy
+
+MENU = [("nav-ranking", "Ranking", "/"), ("nav-comparar", "Comparar", "/comparar"),
+        ("nav-validacao", "Validação", "/validacao"), ("nav-metodologia", "Metodologia", "/metodologia")]
+
+app.layout = html.Div([
+    dcc.Store(id="estado-global", storage_type="session", data={"peso": PESO_BASE, "ranking": None}),
+    dcc.Store(id="url-atual"),
+    dcc.Location(id="navegar", refresh="callback-nav"),
+    html.Header(className="topo", children=html.Div(className="topo-inner", children=[
+        html.Div(className="marca", children=[
+            dcc.Link("Filtro de Promessas", href="/", className="titulo", id="nav-titulo"),
+            html.Span("Wide Receivers no NFL Draft: perfil atlético e produção universitária, comparados a WRs "
+                      "draftados de 2010 a 2023", className="sub"),
+        ]),
+        html.Nav(className="abas", children=[dcc.Link(rotulo, href=href, id=i) for i, rotulo, href in MENU]),
+        html.Div(id="chip-cenario", className="chip", role="status"),
+    ])),
+    html.Main(dash.page_container),
+    html.Footer(className="rodape", children=(
+        "Projeto da disciplina Visualização de Dados (PSAE00218, UFPB). Dados: nflverse e College Football Data. "
+        "Segunda opinião baseada em dados: não substitui vídeo, exames e entrevistas.")),
+])
+
+
+@app.callback(
+    [Output(i, "href") for i, _, _ in MENU] + [Output("nav-titulo", "href"), Output("chip-cenario", "children")],
+    Input("estado-global", "data"),
+)
+def menu(estado):
+    estado = estado or {}
+    peso = estado.get("peso", PESO_BASE)
+    ranking = estado.get("ranking") or query_peso(peso)
+    hrefs = ["/" + ranking, "/comparar" + query_peso(peso), "/validacao" + query_peso(peso), "/metodologia"]
+    chip = [html.Span("Cenário ativo: "), html.Strong(f"{rotulo_cenario(peso)} ({peso}% atlético)")]
+    return hrefs + [hrefs[0], chip]
+
+
+clientside_callback(
+    """
+    function(alvo) {
+        // Só troca a URL se o alvo for da página aberta: um callback atrasado da página anterior não pode
+        // reescrever o endereço depois que o usuário já navegou.
+        if (!alvo) return window.dash_clientside.no_update;
+        const caminho = alvo.split("?")[0];
+        if (caminho === window.location.pathname && alvo !== window.location.pathname + window.location.search) {
+            window.history.replaceState(window.history.state, "", alvo);
+        }
+        return window.dash_clientside.no_update;
+    }
+    """,
+    Output("url-atual", "id"),
+    Input("url-atual", "data"),
+)
