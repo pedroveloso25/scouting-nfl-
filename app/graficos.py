@@ -63,18 +63,22 @@ def barras_ranking(lista: list[dict], fotos: list[str], logos: list[str | None])
                width=0.34, text=[round(j["nota"]) for j in lista], textposition="outside", cliponaxis=False,
                textfont=dict(color=TEXTO, size=12), hovertext=hover, hoverinfo="text", customdata=ids),
     ])
+    # Imagens e rótulos entram numa única atribuição: add_layout_image/add_annotation em laço revalidam a figura
+    # inteira a cada item (custo quadrático) e, com 36 linhas, levavam ~2 s de CPU, o que travava o plano grátis.
+    imagens, rotulos = [], []
     for i, j in enumerate(lista):
-        fig.add_layout_image(source=fotos[i], xref="paper", yref="y", x=0, y=i, sizex=0.06, sizey=0.86,
-                             xanchor="left", yanchor="middle", sizing="contain", layer="above")
+        imagens.append(dict(source=fotos[i], xref="paper", yref="y", x=0, y=i, sizex=0.06, sizey=0.86,
+                            xanchor="left", yanchor="middle", sizing="contain", layer="above"))
         if logos[i]:
-            fig.add_layout_image(source=logos[i], xref="paper", yref="y", x=0.305, y=i, sizex=0.05, sizey=0.6,
-                                 xanchor="right", yanchor="middle", sizing="contain", layer="above")
-        fig.add_annotation(xref="paper", yref="y", x=0.065, y=i, xanchor="left", align="left", showarrow=False,
-                           text=f"<b>{i + 1}. {j['nome']}</b><br><span style='font-size:11px;color:{TEXTO_3}'>"
-                                f"pick {j['pick']} · {j['universidade']}</span>",
-                           font=dict(size=12.5, color=TEXTO))
-    fig.add_vline(x=50, line=dict(color=TEXTO_3, width=1, dash="dot"))
-    fig.update_layout(barmode="overlay", bargap=0.15)
+            imagens.append(dict(source=logos[i], xref="paper", yref="y", x=0.305, y=i, sizex=0.05, sizey=0.6,
+                                xanchor="right", yanchor="middle", sizing="contain", layer="above"))
+        rotulos.append(dict(xref="paper", yref="y", x=0.065, y=i, xanchor="left", align="left", showarrow=False,
+                            text=f"<b>{i + 1}. {j['nome']}</b><br><span style='font-size:11px;color:{TEXTO_3}'>"
+                                 f"pick {j['pick']} · {j['universidade']}</span>",
+                            font=dict(size=12.5, color=TEXTO)))
+    fig.update_layout(barmode="overlay", bargap=0.15, images=imagens, annotations=rotulos,
+                      shapes=[dict(type="line", xref="x", yref="paper", x0=50, x1=50, y0=0, y1=1,
+                                   line=dict(color=TEXTO_3, width=1, dash="dot"))])
     fig.update_xaxes(domain=[0.32, 1], range=[0, 104], side="top", tickvals=[0, 25, 50, 75, 100], fixedrange=True)
     fig.update_yaxes(autorange="reversed", fixedrange=True, showticklabels=False, showgrid=False,
                      range=[n - 0.5, -0.5])
@@ -89,8 +93,7 @@ def bump_cenarios(linhas: list[dict], pesos: list[int], peso_atual: int, top: in
     for r in linhas:
         por_id.setdefault(r["id"], {"nome": r["nome"], "pos": {}})["pos"][r["peso"]] = r["posicao"]
     visiveis = {i: v for i, v in por_id.items() if min(v["pos"].values()) <= top}
-    fig = go.Figure()
-    fig.add_vrect(x0=peso_atual - 3, x1=peso_atual + 3, fillcolor=GRADE, opacity=0.6, line_width=0, layer="below")
+    tracos, rotulos = [], []
     for destaque in (False, True):
         for v in visiveis.values():
             pos = [v["pos"].get(p) for p in pesos]
@@ -99,16 +102,19 @@ def bump_cenarios(linhas: list[dict], pesos: list[int], peso_atual: int, top: in
             if muda != destaque:
                 continue
             cor = AZUL if muda else CINZA_CLARO
-            fig.add_trace(go.Scatter(
+            tracos.append(go.Scatter(
                 x=pesos, y=pos, mode="lines+markers", line=dict(color=cor, width=2.5 if muda else 1.5),
                 marker=dict(size=8 if muda else 6, color=cor, line=dict(color="white", width=1.5)),
                 hovertemplate=f"<b>{v['nome']}</b><br>Peso atlético %{{x}}%: %{{y}}º no recorte<extra></extra>"))
             for x, anc in ((pesos[0], "right"), (pesos[-1], "left")):
                 p = v["pos"].get(x)
                 if p is not None and p <= top:
-                    fig.add_annotation(x=x, y=p, text=v["nome"], showarrow=False, xanchor=anc,
-                                       xshift=-8 if anc == "right" else 8,
-                                       font=dict(size=11, color=TEXTO if muda else TEXTO_3))
+                    rotulos.append(dict(x=x, y=p, text=v["nome"], showarrow=False, xanchor=anc,
+                                        xshift=-8 if anc == "right" else 8,
+                                        font=dict(size=11, color=TEXTO if muda else TEXTO_3)))
+    fig = go.Figure(tracos)
+    fig.update_layout(annotations=rotulos)
+    fig.add_vrect(x0=peso_atual - 3, x1=peso_atual + 3, fillcolor=GRADE, opacity=0.6, line_width=0, layer="below")
     fig.update_xaxes(tickvals=pesos, ticktext=[f"{p}%" for p in pesos], title="peso do perfil atlético na nota",
                      range=[pesos[0] - 1, pesos[-1] + 1], fixedrange=True, showgrid=False)
     if top > 10:
@@ -126,23 +132,25 @@ def slope_nota_pick(lista: list[dict]) -> go.Figure:
     pos_pick = {j["id"]: i + 1 for i, j in enumerate(por_pick)}
     pos_nota = {j["id"]: i + 1 for i, j in enumerate(lista)}  # lista já vem ordenada pela nota
     limiar = max(3, round(n / 5))
-    fig = go.Figure()
+    tracos, rotulos = [], []
     grupos = {"cinza": [], "acima": [], "abaixo": []}
     for j in lista:
         dif = pos_pick[j["id"]] - pos_nota[j["id"]]
         grupos["acima" if dif >= limiar else "abaixo" if dif <= -limiar else "cinza"].append((j, dif))
     for grupo, cor, larg in (("cinza", CINZA_CLARO, 1.2), ("abaixo", AZUL, 2.2), ("acima", LARANJA, 2.2)):
         for j, dif in grupos[grupo]:
-            fig.add_trace(go.Scatter(
+            tracos.append(go.Scatter(
                 x=[0, 1], y=[pos_pick[j["id"]], pos_nota[j["id"]]], mode="lines+markers",
                 line=dict(color=cor, width=larg), marker=dict(size=7, color=cor),
                 hovertemplate=f"<b>{j['nome']}</b><br>{pos_pick[j['id']]}º no Draft do recorte (pick {j['pick']})"
                               f"<br>{pos_nota[j['id']]}º pela nota (percentil {round(j['nota'])})<extra></extra>"))
             cor_txt = TEXTO if grupo != "cinza" else TEXTO_3
-            fig.add_annotation(x=0, y=pos_pick[j["id"]], text=f"{j['nome']} ({j['pick']})", xanchor="right",
-                               xshift=-8, showarrow=False, font=dict(size=11, color=cor_txt))
-            fig.add_annotation(x=1, y=pos_nota[j["id"]], text=f"{j['nome']} ({round(j['nota'])})", xanchor="left",
-                               xshift=8, showarrow=False, font=dict(size=11, color=cor_txt))
+            rotulos.append(dict(x=0, y=pos_pick[j["id"]], text=f"{j['nome']} ({j['pick']})", xanchor="right",
+                                xshift=-8, showarrow=False, font=dict(size=11, color=cor_txt)))
+            rotulos.append(dict(x=1, y=pos_nota[j["id"]], text=f"{j['nome']} ({round(j['nota'])})", xanchor="left",
+                                xshift=8, showarrow=False, font=dict(size=11, color=cor_txt)))
+    fig = go.Figure(tracos)
+    fig.update_layout(annotations=rotulos)
     fig.update_xaxes(range=[-0.02, 1.02], tickvals=[0, 1], ticktext=["Ordem no Draft (pick)", "Ordem pela nota"],
                      side="top", fixedrange=True, showgrid=False)
     fig.update_yaxes(range=[n + 0.6, 0.4], showticklabels=False, showgrid=False, fixedrange=True)
@@ -205,6 +213,25 @@ ESCALA = {  # valor bruto -> exibição
 }
 
 
+_ENXAMES: dict[tuple[str, int], tuple[list, list, list, float, float, float]] = {}
+
+
+def _enxame_referencia(k: str, ref: list[dict]):
+    """Posições do enxame do grupo de comparação para um indicador. Não dependem do jogador em foco, então são
+    calculadas uma vez por processo (o cálculo é quadrático e levava ~3 s de CPU para os 6 painéis)."""
+    chave = (k, len(ref))
+    if chave not in _ENXAMES:
+        mult = ESCALA[k][0]
+        pts = [(r[f"v_{k}"] * mult, r) for r in ref if r[f"v_{k}"] is not None and math.isfinite(r[f"v_{k}"])]
+        xs = [x for x, _ in pts]
+        lo, hi = min(xs), max(xs)
+        ys = _enxame([(x - lo) / ((hi - lo) or 1) for x in xs], 0.012)
+        teto = max(abs(y) for y in ys) or 1
+        _ENXAMES[chave] = (xs, [y / teto for y in ys], [[r["nome"], r["ano"]] for _, r in pts], lo, hi,
+                           sorted(xs)[len(xs) // 2])
+    return _ENXAMES[chave]
+
+
 def distribuicoes(j: dict, ref: list[dict]) -> go.Figure:
     """O que os percentis querem dizer em valores reais? Seis enxames (beeswarm) em múltiplos pequenos: cada
     ponto cinza é um WR do grupo 2010–2023; o losango laranja é o jogador em foco."""
@@ -214,19 +241,13 @@ def distribuicoes(j: dict, ref: list[dict]) -> go.Figure:
         k = ind["id"]
         lin, col = n_ind // 2 + 1, n_ind % 2 + 1
         mult, _, fmt = ESCALA[k]
-        pts = [(r[f"v_{k}"] * mult, r) for r in ref if r[f"v_{k}"] is not None and math.isfinite(r[f"v_{k}"])]
-        xs = [x for x, _ in pts]
-        lo, hi = min(xs), max(xs)
-        amplitude = (hi - lo) or 1
-        ys = _enxame([(x - lo) / amplitude for x in xs], 0.012)
-        teto = max(abs(y) for y in ys) or 1
-        ys = [y / teto for y in ys]  # comprime pilhas altas (valores discretos) para caber no painel
+        # ys já vêm comprimidos para caber no painel (valores discretos formam pilhas altas)
+        xs, ys, quem, lo, hi, mediana = _enxame_referencia(k, ref)
         fig.add_trace(go.Scatter(
             x=xs, y=ys, mode="markers", marker=dict(size=4.5, color=CINZA, opacity=0.55),
-            customdata=[[r["nome"], r["ano"]] for _, r in pts],
+            customdata=quem,
             hovertemplate="%{customdata[0]} (%{customdata[1]}): %{x:" + fmt[2:-1] + "}<extra></extra>"),
             row=lin, col=col)
-        mediana = sorted(xs)[len(xs) // 2]
         fig.add_vline(x=mediana, line=dict(color=TEXTO_3, dash="dot", width=1), row=lin, col=col)
         v = j[f"v_{k}"]
         if v is not None and math.isfinite(v):
