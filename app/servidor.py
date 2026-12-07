@@ -11,12 +11,15 @@ página, que monta os controles a partir dela.
 devolver o usuário ao recorte em que ele estava.
 """
 
+import faulthandler
 import sys
+import threading
 import traceback
 from pathlib import Path
 
 import dash
 from dash import Dash, Input, Output, clientside_callback, dcc, html, set_props
+from flask import g, request
 
 from .estado import PESO_BASE, query_peso, rotulo_cenario
 
@@ -38,6 +41,32 @@ app = Dash(
     title="Filtro de Promessas", suppress_callback_exceptions=True, on_error=_erro_em_callback,
 )
 server = app.server  # para servidores WSGI (gunicorn) no deploy
+
+
+LIMITE_LENTA_S = 20
+
+
+@server.before_request
+def _vigiar_requisicao():
+    """Se uma requisição passar de LIMITE_LENTA_S, escreve no log a pilha de todas as threads: mostra a linha onde
+    cada uma está parada. Foi como diagnosticamos callbacks que travavam só na hospedagem."""
+    t = threading.Timer(LIMITE_LENTA_S, _requisicao_lenta, args=(request.method, request.path))
+    t.daemon = True
+    t.start()
+    g.vigia = t
+
+
+@server.teardown_request
+def _fim_da_requisicao(_erro=None):
+    t = g.pop("vigia", None)
+    if t is not None:
+        t.cancel()
+
+
+def _requisicao_lenta(metodo: str, caminho: str) -> None:
+    print(f"[lenta] {metodo} {caminho} passou de {LIMITE_LENTA_S} s; pilha de todas as threads:", file=sys.stderr,
+          flush=True)
+    faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
 
 
 @server.route("/saude")

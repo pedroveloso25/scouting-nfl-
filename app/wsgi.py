@@ -17,4 +17,9 @@ from .servidor import server  # noqa: E402
 # Lê os cálculos caros feitos no build (app/precalculo.py). Se o arquivo faltar, gera aqui: mais lento, mas certo.
 carregar()
 
+# Carrega o Plotly inteiro agora, numa thread só, e não no primeiro clique (ver graficos.aquecer).
+from .graficos import aquecer  # noqa: E402
+
+aquecer()
+
 __all__ = ["server"]

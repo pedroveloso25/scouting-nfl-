@@ -449,6 +449,26 @@ def sensibilidade_validacao(pesos: list[int], valores: list[float], ic_min: list
     return _base(fig, 300)
 
 
+def aquecer() -> None:
+    """Cria e serializa uma figura de cada tipo usado, uma vez, no boot (app/wsgi.py). O Plotly carrega seus
+    módulos de traço e de layout no primeiro uso: com pouca CPU isso levava de 4 a 8 s no primeiro clique, e
+    fazê-lo numa thread só evita que várias requisições disputem esse carregamento ao mesmo tempo."""
+    import plotly.io as pio
+
+    fig = make_subplots(rows=1, cols=2)
+    fig.add_trace(go.Bar(x=[1], y=[1], orientation="h", marker=dict(cornerradius=4)), row=1, col=1)
+    fig.add_trace(go.Scatter(x=[1], y=[1], mode="lines+markers+text", error_y=dict(array=[0.1])), row=1, col=2)
+    fig.add_vline(x=1, row=1, col=1)
+    fig.add_hline(y=1, annotation_text="a")
+    fig.add_vrect(x0=0, x1=1)
+    fig.update_layout(images=[dict(source="/assets/silhueta.svg", x=0, y=0)], annotations=[dict(text="a")],
+                      shapes=[dict(type="line", x0=0, x1=1, y0=0, y1=1)])
+    polar = go.Figure(go.Scatterpolar(r=[1, 2], theta=["a", "b"], fill="toself"))
+    polar.update_layout(polar=dict(radialaxis=dict(range=[0, 1])))
+    for f in (_base(fig, 100), _base(polar, 100)):
+        pio.to_json(f)
+
+
 # referências usadas pelas páginas para explicar as cores
 LEGENDA_SLOPE = (f"Laranja: a nota coloca o jogador bem acima de onde o Draft o colocou; azul: bem abaixo. "
                  f"Divergências com nota ≥ {NOTA_ALTA} e pick da {RODADA_TARDIA}ª rodada em diante são as que o texto "
