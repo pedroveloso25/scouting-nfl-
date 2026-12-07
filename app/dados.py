@@ -33,9 +33,19 @@ def _conexao() -> duckdb.DuckDBPyConnection:
                 raise DadosIndisponiveis(
                     f"Não encontrei {ARQ_JSON.name}. Gere os dados com `uv run python -m pipeline` "
                     "(precisa de CFBD_API_KEY no .env) ou restaure web/data/wr.json do repositório.")
-            if not ARQ_DB.exists() or ARQ_DB.stat().st_mtime < ARQ_JSON.stat().st_mtime:
-                construir()
-            _con = duckdb.connect(str(ARQ_DB), read_only=True)
+            try:
+                if not ARQ_DB.exists() or ARQ_DB.stat().st_mtime < ARQ_JSON.stat().st_mtime:
+                    construir(ARQ_JSON, ARQ_DB)
+                _con = duckdb.connect(str(ARQ_DB), read_only=True)
+            except (json.JSONDecodeError, KeyError, TypeError) as erro:
+                raise DadosIndisponiveis(
+                    f"{ARQ_JSON.name} está corrompido ou num formato antigo ({type(erro).__name__}: {erro}). "
+                    "Restaure-o do repositório (git checkout -- web/data/wr.json) ou gere de novo com "
+                    "`uv run python -m pipeline`.") from erro
+            except (duckdb.Error, OSError) as erro:
+                raise DadosIndisponiveis(
+                    f"Não consegui criar ou abrir {ARQ_DB} ({erro}). Apague o arquivo e suba a aplicação de novo; "
+                    "ele é recriado a partir do wr.json.") from erro
         return _con
 
 

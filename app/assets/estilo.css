@@ -167,3 +167,5 @@ tr.forte td, td.forte { font-weight: 600; }
   .foto-grande { width: 80px; height: 80px; }
   .subabas .subaba { padding: 8px 10px !important; font-size: 13px; }
 }
+
+.aviso-erro { background: #fdecea; border-color: #e34948; }

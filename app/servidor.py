@@ -11,18 +11,31 @@ página, que monta os controles a partir dela.
 devolver o usuário ao recorte em que ele estava.
 """
 
+import sys
+import traceback
 from pathlib import Path
 
 import dash
-from dash import Dash, Input, Output, clientside_callback, dcc, html
+from dash import Dash, Input, Output, clientside_callback, dcc, html, set_props
 
 from .estado import PESO_BASE, query_peso, rotulo_cenario
 
 PASTA = Path(__file__).parent
 
+
+def _erro_em_callback(erro: Exception) -> None:
+    """Falha num callback não pode deixar a tela parada sem aviso: mostra uma faixa e registra no log."""
+    traceback.print_exception(erro, file=sys.stderr)
+    set_props("erro-global", {"children": html.Div(className="aviso aviso-erro", role="alert", children=[
+        html.Strong("Algo deu errado ao atualizar esta visão. "),
+        "O que está na tela pode não corresponder aos filtros. Recarregue a página; se persistir, volte aos "
+        f"filtros padrão. (Detalhe técnico: {type(erro).__name__}.)",
+    ])})
+
+
 app = Dash(
     "app", use_pages=True, pages_folder=str(PASTA / "pages"), assets_folder=str(PASTA / "assets"),
-    title="Filtro de Promessas", suppress_callback_exceptions=True,
+    title="Filtro de Promessas", suppress_callback_exceptions=True, on_error=_erro_em_callback,
 )
 server = app.server  # para servidores WSGI (gunicorn) no deploy
 
@@ -42,7 +55,7 @@ app.layout = html.Div([
         html.Nav(className="abas", children=[dcc.Link(rotulo, href=href, id=i) for i, rotulo, href in MENU]),
         html.Div(id="chip-cenario", className="chip", role="status"),
     ])),
-    html.Main(dash.page_container),
+    html.Main([html.Div(id="erro-global"), dash.page_container]),
     html.Footer(className="rodape", children=(
         "Projeto da disciplina Visualização de Dados (PSAE00218, UFPB). Dados: nflverse e College Football Data. "
         "Segunda opinião baseada em dados: não substitui vídeo, exames e entrevistas.")),
