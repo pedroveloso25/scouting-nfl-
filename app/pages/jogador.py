@@ -1,26 +1,42 @@
-"""Rota /jogador/<id>: perfil individual. O id é "ano-pick" (ex.: 2024-4). Parâmetro: ?peso=20"""
+"""Rota /jogador/<id>: perfil individual. O id é "ano-pick" (ex.: 2024-4).
+
+Parâmetros: ?peso=20&aba=comparaveis. A subaba também fica na URL, para um link reabrir a mesma visão.
+"""
 
 from dataclasses import replace
 from urllib.parse import parse_qs
 
 import dash
+import polars as pl
 from dash import Input, Output, State, callback, dcc, html, no_update
 
 from pipeline.indicadores import INDICADORES
 
-from .. import dados, graficos
-from ..componentes import avisos, caixa_textos, carregando, controle_peso
-from ..estado import FiltrosRanking, ler_peso, ler_ranking, query_peso, query_ranking
+from .. import dados, graficos, modelos
+from ..componentes import avisos, caixa_textos, carregando, cartao_prospecto, controle_peso, estado_vazio, mini_cartao
+from ..estado import PESO_BASE, FiltrosRanking, ler_peso, ler_ranking, query_peso, query_ranking
 from ..textos import NOME_GRUPO, ausentes, textos_perfil
 
 dash.register_page(__name__, path_template="/jogador/<id>", name="Perfil", title="Perfil · Filtro de Promessas")
 
+ABAS = {
+    "visao": "Visão geral",
+    "distribuicoes": "Onde ele está",
+    "trajetoria": "Trajetória universitária",
+    "comparaveis": "Comparáveis históricos",
+    "cenarios": "Sensibilidade ao cenário",
+    "nfl": "Desfecho na NFL",
+}
 ROTULO_STATUS = {
     "medido": "medido", "pro_day_2021": "Pro Day (2021)", "nao_testou": "não testou",
     "sem_combine": "não testou (não foi ao Combine)", "altura_listada": "listada pela CFBD",
     "sem_dados_cfbd": "sem dado universitário", "ultimo_ano_anterior": "último ano anterior",
     "nao_atingiu": "não atingiu 20% das jardas", "sem_dado": "sem dado",
 }
+
+
+def _num(x: float) -> str:
+    return f"{x:,.0f}".replace(",", ".")
 
 
 def _valor(ind: str, j: dict) -> str:
@@ -52,11 +68,15 @@ def _situacao(ind: str, j: dict) -> str:
 def layout(id=None, **query):
     avisos_url: list[str] = []
     peso = ler_peso(query, avisos_url)
+    aba = query.get("aba") or "visao"
+    if aba not in ABAS:
+        avisos_url.append(f"O link pedia a aba “{aba}”, que não existe; abrimos a visão geral.")
+        aba = "visao"
     if id not in dados.ids_existentes():
-        return html.Div(className="vazio", children=[
-            html.Strong(f"Não há jogador com o código “{id}” na base."),
-            html.P(["O código é ano-pick (ex.: 2024-4). ", dcc.Link("Voltar ao ranking", href="/" + query_peso(peso)),
-                    " ou escolha um jogador na busca abaixo."]),
+        return html.Div([
+            estado_vazio(f"Não há jogador com o código “{id}” na base.",
+                         ["O código é ano-pick (ex.: 2024-4). ",
+                          dcc.Link("Voltar ao ranking", href="/" + query_peso(peso)), " ou escolha um jogador:"]),
             dcc.Dropdown(id="jg-busca", options=dados.opcoes_jogadores(), placeholder="Buscar jogador pelo nome"),
         ])
     return html.Div([
@@ -69,66 +89,157 @@ def layout(id=None, **query):
         ]),
         avisos(avisos_url),
         html.Div(className="controles", children=[controle_peso("jg-peso", peso)]),
-        carregando(html.Div(id="jg-conteudo")),
+        carregando(html.Div(id="jg-cabecalho")),
+        dcc.Tabs(id="jg-aba", value=aba, className="subabas", children=[
+            dcc.Tab(label=rotulo, value=chave, className="subaba", selected_className="subaba-ativa")
+            for chave, rotulo in ABAS.items()]),
+        carregando(html.Div(id="jg-conteudo", className="conteudo-aba")),
     ])
 
 
+# ---------- conteúdo de cada subaba ----------
+def _visao(j, peso):
+    falta = ausentes(j)
+    return html.Div(className="perfil-grade", children=[
+        html.Div(className="cartao", children=[
+            html.P("Percentis entre WRs draftados de 2010 a 2023", className="titulo-grafico"),
+            html.P("Para fora = melhor em todos os eixos (idades invertidas). Pontilhado = mediana do grupo. "
+                   "Eixo sem dado interrompe a linha.", className="nota-rodape"),
+            dcc.Graph(figure=graficos.radar([j]), config=graficos.CONFIG),
+        ]),
+        html.Div(className="cartao tabela-rolagem", children=html.Table([
+            html.Thead(html.Tr([html.Th("Indicador"), html.Th("Valor"), html.Th("Percentil", className="num"),
+                                html.Th("Situação")])),
+            html.Tbody([html.Tr([
+                html.Td([i["nome"], html.Br(), html.Span(
+                    ("atlético" if NOME_GRUPO[i["id"]] == "atletico" else "produção") + " · " + i["origem"].lower(),
+                    className="nota-rodape")]),
+                html.Td("sem dado" if i["id"] in falta else _valor(i["id"], j),
+                        className="ausente" if i["id"] in falta else None),
+                html.Td("—" if j[f"p_{i['id']}"] is None else round(j[f"p_{i['id']}"]), className="num"),
+                html.Td(_situacao(i["id"], j)),
+            ]) for i in INDICADORES]),
+        ])),
+    ])
+
+
+def _distribuicoes(j, peso):
+    ref = dados.referencia().to_dicts()
+    return html.Div(className="cartao", children=[
+        html.P(f"{j['nome']} entre os {len(ref)} WRs draftados de 2010 a 2023", className="titulo-grafico"),
+        html.P("Cada ponto cinza é um WR do grupo de comparação, no valor medido; o losango laranja é este jogador; "
+               "o pontilhado é a mediana. Passe o mouse para ver quem é cada ponto. Valores repetidos (altura em "
+               "polegadas, idade inteira) formam pilhas comprimidas na vertical.", className="nota-rodape"),
+        dcc.Graph(figure=graficos.distribuicoes(j, ref), config=graficos.CONFIG),
+    ])
+
+
+def _trajetoria(j, peso):
+    if not j["trajetoria"]:
+        return estado_vazio("Sem temporadas universitárias na CFBD para este jogador.",
+                            "Acontece com escolas fora da cobertura da CFBD (Divisão II, junior college). Por isso a "
+                            "fatia das jardas e a idade de breakout ficam sem dado, e a nota usa o resto.")
+    limiar = dados.meta()["limiar_breakout"]
+    t = j["trajetoria"]
+    resumo = (f"Breakout em {j['breakout_temporada']}, sua {next(n for n, s in enumerate(t, 1) if s['temporada'] == j['breakout_temporada'])}ª "
+              f"temporada com estatística." if j["breakout_temporada"] else
+              f"Nenhuma temporada com {round(limiar * 100)}% das jardas do time: a idade de breakout entra com a pior "
+              "posição.")
+    return html.Div(className="cartao", children=[
+        html.P("Fatia das jardas aéreas do time, por temporada universitária", className="titulo-grafico"),
+        html.P(f"Azul = temporada acima do limiar de breakout; claro = abaixo. {resumo} A nota usa a última temporada "
+               "antes do Draft.", className="nota-rodape"),
+        dcc.Graph(figure=graficos.trajetoria(j, limiar), config=graficos.CONFIG),
+    ])
+
+
+def _comparaveis(j, peso):
+    viz = modelos.comparaveis(j)
+    if len(viz) < 3:
+        return estado_vazio("Poucos indicadores medidos para achar comparáveis.",
+                            f"O modelo exige pelo menos {modelos.MIN_EIXOS} indicadores medidos em comum; "
+                            f"{j['nome']} tem {j['n_medidos']}.")
+    v = modelos.validacao_loo()
+    nota = dados.validacao(PESO_BASE).filter(
+        (pl.col("recorte") == "passados") & (pl.col("metrica") == "parcial_nota_desfecho_dado_pick")).row(0, named=True)
+    ref = dados.referencia()
+    mediana_grupo = float(ref.filter(ref["tem_desfecho"])["jardas"].median())
+    jardas = sorted(x["jardas"] for x in viz)
+    acima = sum(x >= 2000 for x in jardas)
+    f = lambda m: f"{m['valor']:+.2f} (IC 95%: {m['ic95'][0]:+.2f} a {m['ic95'][1]:+.2f})".replace(".", ",")
+    return html.Div([
+        html.Div(className="cartao", children=[
+            html.P(f"Os {len(viz)} WRs de 2010–2023 com perfil mais parecido, indicador a indicador",
+                   className="titulo-grafico"),
+            html.P(f"Vizinhos mais próximos (k-NN) nos 6 percentis, comparando só os indicadores medidos nos dois. "
+                   f"Do mais ao menos parecido. {acima} de {len(viz)} passaram de 2.000 jardas em 3 temporadas.",
+                   className="nota-rodape"),
+            dcc.Graph(figure=graficos.comparaveis(viz, j, mediana_grupo), config=graficos.CONFIG),
+            html.Div(className="grade-mini", children=[
+                mini_cartao(x, f"/jogador/{x['id']}" + query_peso(peso),
+                            f"{_num(x['jardas'])} jardas · diferença média {x['distancia']:.0f} pts")
+                for x in viz]),
+        ]),
+        html.Div(className="aviso", children=[
+            html.Strong("Como ler: "),
+            "é semelhança, não previsão. Testado deixando cada WR de 2010–2023 de fora e prevendo-o pela mediana dos "
+            f"seus 10 vizinhos, o modelo tem correlação {f(v['spearman'])} com a produção real e, descontado o pick, "
+            f"{f(v['parcial_pick'])}, em {v['parcial_pick']['n']} WRs. A nota composta (cenário base) tem "
+            f"{f({'valor': nota['valor'], 'ic95': [nota['ic_min'], nota['ic_max']]})} descontado o pick: os intervalos "
+            "se sobrepõem, então os comparáveis informam pelo menos tanto quanto a nota, e nenhum dos dois substitui "
+            "o Draft.",
+        ]),
+    ])
+
+
+def _cenarios(j, peso):
+    notas = dados.notas_por_peso(j["id"]).to_dicts()
+    validas = [r["nota"] for r in notas if r["nota"] is not None]
+    variacao = max(validas) - min(validas) if validas else 0
+    return html.Div(className="cartao", children=[
+        html.P("Nota em cada cenário de peso atlético", className="titulo-grafico"),
+        html.P(f"Entre 0% e 50% de peso atlético, a nota de {j['nome']} varia {variacao:.0f} pontos de percentil. "
+               "Faixa clara = o que a nota seria se os testes não realizados tivessem qualquer resultado; ponto "
+               "laranja = cenário atual.", className="nota-rodape"),
+        dcc.Graph(figure=graficos.cenarios_jogador(notas, peso), config=graficos.CONFIG),
+    ])
+
+
+def _nfl(j, peso):
+    m = dados.meta()
+    if not j["tem_desfecho"]:
+        ultimo = m["ultima_temporada_completa"] - m["janela_nfl_temporadas"] + 1
+        msg = ("Ainda sem 3 temporadas completas na NFL (classes depois de "
+               f"{ultimo})." if j["ano"] > ultimo else "Sem identificador na base da NFL: desfecho indisponível.")
+        return estado_vazio("Desfecho na NFL indisponível.", msg)
+    medianas = dados.mediana_jardas_por_temporada(j["rodada"])
+    return html.Div(className="cartao", children=[
+        html.P("Jardas recebidas na temporada regular, nas 3 primeiras temporadas", className="titulo-grafico"),
+        html.P(f"Total: {_num(j['jardas'])} jardas em {j['jogos']} jogos ({_num(j['alvos'])} alvos). Traço cinza = "
+               f"mediana dos WRs de {j['rodada']}ª rodada draftados de 2010 a 2023 na mesma temporada da carreira.",
+               className="nota-rodape"),
+        dcc.Graph(figure=graficos.desfecho_temporadas(j, medianas), config=graficos.CONFIG),
+    ])
+
+
+CONTEUDO = {"visao": _visao, "distribuicoes": _distribuicoes, "trajetoria": _trajetoria,
+            "comparaveis": _comparaveis, "cenarios": _cenarios, "nfl": _nfl}
+
+
 @callback(
-    Output("jg-conteudo", "children"), Output("jg-voltar", "href"), Output("jg-comparar", "href"),
+    Output("jg-cabecalho", "children"), Output("jg-conteudo", "children"), Output("jg-voltar", "href"),
+    Output("jg-comparar", "href"),
     Output("url-atual", "data", allow_duplicate=True), Output("estado-global", "data", allow_duplicate=True),
-    Input("jg-peso", "value"), State("jg-id", "data"), State("estado-global", "data"),
+    Input("jg-peso", "value"), Input("jg-aba", "value"), State("jg-id", "data"), State("estado-global", "data"),
     prevent_initial_call="initial_duplicate",
 )
-def atualizar(peso, id_, estado):
+def atualizar(peso, aba, id_, estado):
     j = dados.jogador(id_, peso)
     m = dados.meta()
     ultimo = m["ultima_temporada_completa"] - m["janela_nfl_temporadas"] + 1
     textos = textos_perfil(j, peso=peso, jardas_vizinhos=dados.jardas_vizinhos_por_nota(j["nota"], peso, id_),
                            mediana_rodada=dados.mediana_jardas_rodada(j["rodada"]), ultimo_ano_com_desfecho=ultimo)
-    falta = ausentes(j)
-    amp = j["faixa_max"] - j["faixa_min"]
-
-    conteudo = html.Div([
-        html.H2(j["nome"]),
-        html.P(className="lead", children=(
-            f"Draft {j['ano']}, rodada {j['rodada']}, pick {j['pick']} ({j['time_nfl']}) · {j['universidade']}"
-            + (f" · {j['conferencia']}" if j["conferencia"] else "")
-            + (f" · ranking pré-Draft da CFBD: {j['ranking_pre_draft']}º" if j["ranking_pre_draft"] else ""))),
-        avisos(j["avisos"]),
-        caixa_textos(textos),
-        html.Div(className="perfil-grade", children=[
-            html.Div(className="cartao", children=[
-                html.P("Percentis entre WRs draftados de 2010 a 2023", className="titulo-grafico"),
-                html.P("Para fora = melhor em todos os eixos (idades invertidas). Pontilhado = mediana do grupo. "
-                       "Eixo sem dado interrompe a linha.", className="nota-rodape"),
-                dcc.Graph(figure=graficos.radar([j]), config={"displayModeBar": False}),
-            ]),
-            html.Div([
-                html.Div(className="cartao", children=[
-                    html.Div(f"Percentil composto com {peso}% de peso atlético", className="nota-rodape"),
-                    html.Div(round(j["nota"]), className="destaque-numero"),
-                    html.Div(className="nota-rodape", children=(
-                        f"Faixa possível: {round(j['faixa_min'])} a {round(j['faixa_max'])}, conforme o resultado "
-                        "dos testes não realizados." if amp >= 1 else
-                        "Todos os indicadores usados nesta nota foram medidos." if not falta else
-                        "Há indicadores sem dado, mas neste cenário eles não mudam a nota.")),
-                ]),
-                html.Div(className="cartao tabela-rolagem", children=html.Table([
-                    html.Thead(html.Tr([html.Th("Indicador"), html.Th("Valor"), html.Th("Percentil", className="num"),
-                                        html.Th("Situação")])),
-                    html.Tbody([html.Tr([
-                        html.Td([i["nome"], html.Br(), html.Span(
-                            ("atlético" if NOME_GRUPO[i["id"]] == "atletico" else "produção") + " · "
-                            + i["origem"].lower(), className="nota-rodape")]),
-                        html.Td("sem dado" if i["id"] in falta else _valor(i["id"], j),
-                                className="ausente" if i["id"] in falta else None),
-                        html.Td("—" if j[f"p_{i['id']}"] is None else round(j[f"p_{i['id']}"]), className="num"),
-                        html.Td(_situacao(i["id"], j)),
-                    ]) for i in INDICADORES]),
-                ])),
-            ]),
-        ]),
-    ])
+    cabecalho = html.Div([cartao_prospecto(j, peso), avisos(j["avisos"]), caixa_textos(textos)])
 
     # "Voltar" devolve ao recorte em que o usuário estava, se for da mesma classe; senão, à classe do jogador.
     # O peso é o atual: o cenário vale em todas as rotas.
@@ -137,8 +248,9 @@ def atualizar(peso, id_, estado):
                                                            keep_blank_values=True).items()}, dados.anos())
     f = replace(anterior, peso=peso) if anterior.ano == j["ano"] else FiltrosRanking(ano=j["ano"], peso=peso)
     estado.update(peso=peso, ranking=query_ranking(f))
-    return (conteudo, "/" + estado["ranking"], "/comparar" + query_peso(peso, ids=id_),
-            f"/jogador/{id_}" + query_peso(peso), estado)
+    url = f"/jogador/{id_}" + query_peso(peso, aba=None if aba == "visao" else aba)
+    return (cabecalho, CONTEUDO[aba](j, peso), "/" + estado["ranking"], "/comparar" + query_peso(peso, ids=id_),
+            url, estado)
 
 
 @callback(

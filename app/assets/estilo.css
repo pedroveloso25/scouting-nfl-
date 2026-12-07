@@ -123,3 +123,47 @@ tr.forte td, td.forte { font-weight: 600; }
   .perfil-grade { grid-template-columns: 1fr; }
   .chip { order: 2; }
 }
+
+/* ---------- Fase 2: cartão do prospecto ---------- */
+.cartao-prospecto {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center;
+  background: var(--surface-1); border: 1px solid var(--grid); border-radius: var(--raio);
+  border-top: 5px solid var(--cor-time); padding: 16px 20px; margin-bottom: 12px;
+}
+.foto-grande {
+  width: 112px; height: 112px; border-radius: 50%; object-fit: cover; background: url(silhueta.svg) center / cover;
+  box-shadow: 0 0 0 3px var(--surface-1), 0 0 0 5px var(--cor-time);
+}
+.ident h2 { font-size: 24px; margin: 0 0 6px; }
+.ident-linha { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 14px; margin: 2px 0; }
+.ident-linha.pequeno { font-size: 12px; gap: 6px; }
+.logo { width: 28px; height: 28px; object-fit: contain; flex: none; }
+.logo-mini { width: 18px; height: 18px; object-fit: contain; flex: none; }
+.nota-cartao { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+.nota-cartao .destaque-numero { font-size: 44px; color: var(--series-1); }
+
+/* ---------- subabas (perfil e ranking) ---------- */
+.subabas { border-bottom: 1px solid var(--grid); margin: 8px 0 0; }
+.subabas .subaba {
+  border: 0 !important; background: none !important; padding: 10px 14px !important; color: var(--text-secondary);
+  border-bottom: 2px solid transparent !important; font-size: 14px;
+}
+.subabas .subaba-ativa { color: var(--text-primary) !important; font-weight: 600; border-bottom-color: var(--series-1) !important; }
+.conteudo-aba { padding-top: 16px; min-height: 200px; }
+
+/* ---------- mini cartões (comparáveis, comparar) ---------- */
+.grade-mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 12px 0; }
+.mini-cartao {
+  display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--grid);
+  border-left: 4px solid var(--cor-serie, var(--grid)); border-radius: 6px; background: var(--surface-1);
+  text-decoration: none; color: var(--text-primary); font-size: 14px;
+}
+.mini-cartao:hover { border-color: var(--series-1); }
+.foto-mini { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; background: url(silhueta.svg) center / cover; }
+
+@media (max-width: 720px) {
+  .cartao-prospecto { grid-template-columns: auto 1fr; }
+  .nota-cartao { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; justify-content: flex-start; }
+  .foto-grande { width: 80px; height: 80px; }
+  .subabas .subaba { padding: 8px 10px !important; font-size: 13px; }
+}

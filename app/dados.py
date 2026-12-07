@@ -157,3 +157,56 @@ def tabela(nome: str) -> pl.DataFrame:
     if nome not in {"descartados", "cobertura", "nao_testou"}:
         raise ValueError(nome)  # nome de tabela não pode ser parâmetro; por isso a lista fechada
     return _sql(f"SELECT * FROM {nome}")
+
+
+# ---------- Fase 2: imagens, distribuições, cenários, calibração ----------
+@lru_cache
+def times() -> dict[str, dict]:
+    return {r["sigla"]: r for r in _sql("SELECT * FROM times").iter_rows(named=True)}
+
+
+@lru_cache
+def escolas() -> dict[int, dict]:
+    return {r["id"]: r for r in _sql("SELECT * FROM escolas").iter_rows(named=True)}
+
+
+@lru_cache
+def referencia() -> pl.DataFrame:
+    """Grupo de comparação (WRs 2010–2023) com valores brutos, percentis e desfecho. Base das distribuições
+    do perfil e dos comparáveis; é fixo, então fica em memória."""
+    ini, fim = janela_referencia()
+    return _sql("SELECT * FROM jogadores WHERE ano BETWEEN ? AND ? ORDER BY ano, pick", [ini, fim])
+
+
+def notas_cenarios(f: FiltrosRanking) -> pl.DataFrame:
+    """Nota de cada jogador do recorte em todos os pesos (para o bump chart dos cenários)."""
+    return _sql(f"""WITH recorte AS (SELECT j.id {_FILTRO_RANKING})
+                    SELECT j.id, j.nome, j.pick, t.peso, t.nota
+                    FROM recorte JOIN jogadores j USING (id) JOIN notas t USING (id)
+                    WHERE t.nota IS NOT NULL ORDER BY t.peso, t.nota DESC""", _params(f))
+
+
+def mediana_jardas_por_temporada(rodada: int) -> list[float | None]:
+    """Mediana de jardas na 1ª, 2ª e 3ª temporada dos WRs do grupo draftados na mesma rodada."""
+    ini, fim = janela_referencia()
+    r = _sql("""SELECT median(jardas_temporada[1]), median(jardas_temporada[2]), median(jardas_temporada[3])
+                FROM jogadores WHERE rodada = ? AND ano BETWEEN ? AND ? AND tem_desfecho""", [rodada, ini, fim])
+    return list(r.row(0))
+
+
+def calibracao(peso: int, por: str) -> pl.DataFrame:
+    """Jardas em 3 temporadas por decil da nota ou do pick (1 = melhor). `por` vem de lista fechada."""
+    ordem = {"nota": "n.nota DESC", "pick": "j.pick ASC"}[por]
+    ini, fim = janela_referencia()
+    return _sql(f"""
+        WITH d AS (
+            SELECT ntile(10) OVER (ORDER BY {ordem}) AS decil, j.jardas
+            FROM jogadores j JOIN notas n USING (id)
+            WHERE n.peso = ? AND j.ano BETWEEN ? AND ? AND j.tem_desfecho AND n.nota IS NOT NULL)
+        SELECT decil, count(*) AS n, quantile_cont(jardas, 0.25) AS q1, median(jardas) AS mediana,
+               quantile_cont(jardas, 0.75) AS q3, avg((jardas >= 2000)::INT) AS acima_2000
+        FROM d GROUP BY decil ORDER BY decil""", [peso, ini, fim])
+
+
+def validacao_por_classe(peso: int) -> pl.DataFrame:
+    return _sql("SELECT * FROM validacao_classe WHERE peso = ? ORDER BY ano", [peso])

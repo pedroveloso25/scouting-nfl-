@@ -6,7 +6,7 @@ from dash import Input, Output, State, callback, dcc, html
 from pipeline.indicadores import INDICADORES
 
 from .. import dados, graficos
-from ..componentes import avisos, caixa_textos, carregando, controle_peso
+from ..componentes import avisos, caixa_textos, carregando, controle_peso, mini_cartao
 from ..estado import MAX_COMPARAR, ler_ids, ler_peso, query_peso
 from ..textos import ausentes, textos_comparar
 
@@ -51,8 +51,11 @@ def atualizar(ids, peso, estado):
             melhor = p is not None and p == max(x[f"p_{i['id']}"] or -1 for x in js)
             return html.Td("sem dado" if i["id"] in ausentes(j) else round(p),
                            className="num" + (" melhor" if melhor else "") + (" ausente" if p is None else ""))
+        conteudo += [html.Div(className="grade-mini", children=[
+            mini_cartao(j, f"/jogador/{j['id']}" + query_peso(peso), f"percentil {round(j['nota'])}",
+                        cor=graficos.SERIES[k]) for k, j in enumerate(js)])]
         conteudo += [html.Div(className="perfil-grade", children=[
-            html.Div(className="cartao", children=dcc.Graph(figure=graficos.radar(js), config={"displayModeBar": False})),
+            html.Div(className="cartao", children=dcc.Graph(figure=graficos.radar(js), config=graficos.CONFIG)),
             html.Div(className="cartao tabela-rolagem", children=html.Table([
                 html.Thead(html.Tr([html.Th("Percentil")] + [
                     html.Th(dcc.Link(j["nome"], href=f"/jogador/{j['id']}" + query_peso(peso)), className="num")

@@ -1,35 +1,52 @@
 """Fábricas de figuras Plotly. Recebem dados prontos e devolvem figuras; não consultam o banco.
 
-Paleta herdada da Etapa II: azul = nota, laranja = destaque, cinza = não testou. Os 4 primeiros tons da
-série categórica servem à comparação de até 4 jogadores.
+Cada figura responde a uma pergunta do Diretor de Scouting (anotada no docstring). Paleta herdada da Etapa
+II: azul = nota, laranja = destaque/jogador em foco, cinza = grupo de comparação ou "não testou". A ordem
+categórica de 4 cores da comparação foi validada para daltonismo com o validador da skill de dataviz
+(todos os pares, ΔE ≥ 9 sob deuteranopia; nenhum par abaixo de 15 em visão normal).
 """
 
+import math
+
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 from pipeline.indicadores import INDICADORES
 
-from .textos import ausentes
+from .textos import NOTA_ALTA, RODADA_TARDIA, ausentes
 
-AZUL, LARANJA, BANDA, CINZA = "#2a78d6", "#eb6834", "#b7d3f6", "#a3a29c"
-GRADE, EIXO, TEXTO, TEXTO_2 = "#e3e2de", "#c9c8c3", "#0b0b0b", "#52514e"
-SERIES = [AZUL, LARANJA, "#1d9a6c", "#8b5cf6"]
+AZUL, LARANJA, BANDA, CINZA, CINZA_CLARO = "#2a78d6", "#eb6834", "#b7d3f6", "#a3a29c", "#d6d5d0"
+GRADE, EIXO, TEXTO, TEXTO_2, TEXTO_3 = "#e3e2de", "#c9c8c3", "#0b0b0b", "#52514e", "#6f6e69"
+SERIES = [AZUL, LARANJA, "#1baf7a", "#4a3aa7"]  # ordem fixa: a cor segue a posição na seleção
 CURTO = {"altura": "Altura", "vertical": "Vertical", "speed_score": "Speed Score",
          "fatia_jardas": "Fatia das jardas", "breakout_idade": "Breakout", "idade_draft": "Idade no Draft"}
 FONTE = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+CONFIG = {"displayModeBar": False}
 
 
-def _base(fig: go.Figure, altura: int) -> go.Figure:
+def _base(fig: go.Figure, altura: int, margem: dict | None = None) -> go.Figure:
     fig.update_layout(
-        height=altura, margin=dict(l=8, r=16, t=8, b=8), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family=FONTE, size=13, color=TEXTO_2), showlegend=False,
-        hoverlabel=dict(bgcolor="white", font=dict(family=FONTE, color=TEXTO)),
+        height=altura, margin=margem or dict(l=8, r=16, t=8, b=8), paper_bgcolor="rgba(0,0,0,0)",
+        separators=",.",  # padrão brasileiro: vírgula decimal, ponto de milhar
+        plot_bgcolor="rgba(0,0,0,0)", font=dict(family=FONTE, size=13, color=TEXTO_2), showlegend=False,
+        hoverlabel=dict(bgcolor="white", bordercolor=EIXO, font=dict(family=FONTE, color=TEXTO)),
     )
+    fig.update_xaxes(gridcolor=GRADE, zeroline=False, linecolor=EIXO)
+    fig.update_yaxes(gridcolor=GRADE, zeroline=False, linecolor=EIXO)
     return fig
 
 
-def barras_ranking(lista: list[dict]) -> go.Figure:
-    """Nota (barra azul) sobre a faixa possível por teste ausente (banda clara), com a mediana do grupo em 50."""
-    rotulos = [f"{i + 1}. {j['nome']} · pick {j['pick']}" for i, j in enumerate(lista)]
+def _fmt(x: float, casas: int = 0) -> str:
+    return f"{x:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+# ---------- Ranking ----------
+def barras_ranking(lista: list[dict], fotos: list[str], logos: list[str | None]) -> go.Figure:
+    """Quem tem o melhor perfil na classe, e o quanto essa ordem depende dos testes não realizados?
+    Nota (barra azul) sobre a faixa possível (banda clara); foto, nome e logo do time à esquerda."""
+    n = len(lista)
+    ys = list(range(n))
+    ids = [j["id"] for j in lista]
     hover = [
         f"<b>{j['nome']}</b><br>Pick {j['pick']} · {j['universidade']}<br>Percentil composto: {round(j['nota'])}"
         + (f"<br>Faixa possível: {round(j['faixa_min'])} a {round(j['faixa_max'])}"
@@ -38,66 +55,380 @@ def barras_ranking(lista: list[dict]) -> go.Figure:
         + "<br><i>clique para abrir o perfil</i>"
         for j in lista
     ]
-    ids = [j["id"] for j in lista]
     fig = go.Figure([
-        go.Bar(y=rotulos, x=[j["faixa_max"] - j["faixa_min"] for j in lista], base=[j["faixa_min"] for j in lista],
-               orientation="h", marker_color=BANDA, width=0.8, hoverinfo="skip", customdata=ids),
-        go.Bar(y=rotulos, x=[j["nota"] for j in lista], orientation="h", marker_color=AZUL, width=0.45,
-               text=[round(j["nota"]) for j in lista], textposition="outside", cliponaxis=False,
-               hovertext=hover, hoverinfo="text", customdata=ids),
+        go.Bar(y=ys, x=[j["faixa_max"] - j["faixa_min"] for j in lista], base=[j["faixa_min"] for j in lista],
+               orientation="h", marker=dict(color=BANDA, cornerradius=4), width=0.62, hoverinfo="skip",
+               customdata=ids),
+        go.Bar(y=ys, x=[j["nota"] for j in lista], orientation="h", marker=dict(color=AZUL, cornerradius=4),
+               width=0.34, text=[round(j["nota"]) for j in lista], textposition="outside", cliponaxis=False,
+               textfont=dict(color=TEXTO, size=12), hovertext=hover, hoverinfo="text", customdata=ids),
     ])
-    fig.add_vline(x=50, line=dict(color=TEXTO_2, width=1, dash="dot"))
+    for i, j in enumerate(lista):
+        fig.add_layout_image(source=fotos[i], xref="paper", yref="y", x=0, y=i, sizex=0.06, sizey=0.86,
+                             xanchor="left", yanchor="middle", sizing="contain", layer="above")
+        if logos[i]:
+            fig.add_layout_image(source=logos[i], xref="paper", yref="y", x=0.305, y=i, sizex=0.05, sizey=0.6,
+                                 xanchor="right", yanchor="middle", sizing="contain", layer="above")
+        fig.add_annotation(xref="paper", yref="y", x=0.065, y=i, xanchor="left", align="left", showarrow=False,
+                           text=f"<b>{i + 1}. {j['nome']}</b><br><span style='font-size:11px;color:{TEXTO_3}'>"
+                                f"pick {j['pick']} · {j['universidade']}</span>",
+                           font=dict(size=12.5, color=TEXTO))
+    fig.add_vline(x=50, line=dict(color=TEXTO_3, width=1, dash="dot"))
     fig.update_layout(barmode="overlay", bargap=0.15)
-    fig.update_xaxes(range=[0, 104], gridcolor=GRADE, zeroline=False, side="top", tickvals=[0, 25, 50, 75, 100],
-                     fixedrange=True)
-    fig.update_yaxes(autorange="reversed", fixedrange=True, ticks="", ticklabelstandoff=6)
-    return _base(fig, 60 + 30 * len(lista))
+    fig.update_xaxes(domain=[0.32, 1], range=[0, 104], side="top", tickvals=[0, 25, 50, 75, 100], fixedrange=True)
+    fig.update_yaxes(autorange="reversed", fixedrange=True, showticklabels=False, showgrid=False,
+                     range=[n - 0.5, -0.5])
+    return _base(fig, 50 + 40 * n)
 
 
+def bump_cenarios(linhas: list[dict], pesos: list[int], peso_atual: int, top: int = 15) -> go.Figure:
+    """Quem entra e quem sai do topo quando o peso do Combine muda? Posição no recorte em cada cenário.
+    Azul = jogador que está no top 10 em algum cenário e fora dele em outro (a mesma regra do texto dinâmico);
+    cinza = dentro ou fora do top 10 em todos. Mudar de posição sem cruzar o corte não muda a lista a estudar."""
+    por_id: dict[str, dict] = {}
+    for r in linhas:
+        por_id.setdefault(r["id"], {"nome": r["nome"], "pos": {}})["pos"][r["peso"]] = r["posicao"]
+    visiveis = {i: v for i, v in por_id.items() if min(v["pos"].values()) <= top}
+    fig = go.Figure()
+    fig.add_vrect(x0=peso_atual - 3, x1=peso_atual + 3, fillcolor=GRADE, opacity=0.6, line_width=0, layer="below")
+    for destaque in (False, True):
+        for v in visiveis.values():
+            pos = [v["pos"].get(p) for p in pesos]
+            validas = [p for p in pos if p is not None]
+            muda = min(validas) <= 10 < max(validas)
+            if muda != destaque:
+                continue
+            cor = AZUL if muda else CINZA_CLARO
+            fig.add_trace(go.Scatter(
+                x=pesos, y=pos, mode="lines+markers", line=dict(color=cor, width=2.5 if muda else 1.5),
+                marker=dict(size=8 if muda else 6, color=cor, line=dict(color="white", width=1.5)),
+                hovertemplate=f"<b>{v['nome']}</b><br>Peso atlético %{{x}}%: %{{y}}º no recorte<extra></extra>"))
+            for x, anc in ((pesos[0], "right"), (pesos[-1], "left")):
+                p = v["pos"].get(x)
+                if p is not None and p <= top:
+                    fig.add_annotation(x=x, y=p, text=v["nome"], showarrow=False, xanchor=anc,
+                                       xshift=-8 if anc == "right" else 8,
+                                       font=dict(size=11, color=TEXTO if muda else TEXTO_3))
+    fig.update_xaxes(tickvals=pesos, ticktext=[f"{p}%" for p in pesos], title="peso do perfil atlético na nota",
+                     range=[pesos[0] - 1, pesos[-1] + 1], fixedrange=True, showgrid=False)
+    if top > 10:
+        fig.add_hline(y=10.5, line=dict(color=TEXTO_3, dash="dash", width=1), annotation_text="corte do top 10",
+                      annotation_position="bottom left", annotation_font=dict(size=10, color=TEXTO_3))
+    fig.update_yaxes(autorange=False, range=[top + 0.5, 0.5], showticklabels=False, fixedrange=True)
+    return _base(fig, 120 + 30 * top, dict(l=150, r=150, t=8, b=8))
+
+
+def slope_nota_pick(lista: list[dict]) -> go.Figure:
+    """A nota concorda com o Draft? Ordem no Draft (esquerda) × ordem pela nota (direita) no mesmo recorte.
+    Laranja: a nota põe o jogador bem acima de onde o Draft pôs; azul: bem abaixo; cinza: perto."""
+    n = len(lista)
+    por_pick = sorted(lista, key=lambda j: j["pick"])
+    pos_pick = {j["id"]: i + 1 for i, j in enumerate(por_pick)}
+    pos_nota = {j["id"]: i + 1 for i, j in enumerate(lista)}  # lista já vem ordenada pela nota
+    limiar = max(3, round(n / 5))
+    fig = go.Figure()
+    grupos = {"cinza": [], "acima": [], "abaixo": []}
+    for j in lista:
+        dif = pos_pick[j["id"]] - pos_nota[j["id"]]
+        grupos["acima" if dif >= limiar else "abaixo" if dif <= -limiar else "cinza"].append((j, dif))
+    for grupo, cor, larg in (("cinza", CINZA_CLARO, 1.2), ("abaixo", AZUL, 2.2), ("acima", LARANJA, 2.2)):
+        for j, dif in grupos[grupo]:
+            fig.add_trace(go.Scatter(
+                x=[0, 1], y=[pos_pick[j["id"]], pos_nota[j["id"]]], mode="lines+markers",
+                line=dict(color=cor, width=larg), marker=dict(size=7, color=cor),
+                hovertemplate=f"<b>{j['nome']}</b><br>{pos_pick[j['id']]}º no Draft do recorte (pick {j['pick']})"
+                              f"<br>{pos_nota[j['id']]}º pela nota (percentil {round(j['nota'])})<extra></extra>"))
+            cor_txt = TEXTO if grupo != "cinza" else TEXTO_3
+            fig.add_annotation(x=0, y=pos_pick[j["id"]], text=f"{j['nome']} ({j['pick']})", xanchor="right",
+                               xshift=-8, showarrow=False, font=dict(size=11, color=cor_txt))
+            fig.add_annotation(x=1, y=pos_nota[j["id"]], text=f"{j['nome']} ({round(j['nota'])})", xanchor="left",
+                               xshift=8, showarrow=False, font=dict(size=11, color=cor_txt))
+    fig.update_xaxes(range=[-0.02, 1.02], tickvals=[0, 1], ticktext=["Ordem no Draft (pick)", "Ordem pela nota"],
+                     side="top", fixedrange=True, showgrid=False)
+    fig.update_yaxes(range=[n + 0.6, 0.4], showticklabels=False, showgrid=False, fixedrange=True)
+    return _base(fig, 60 + 22 * n, dict(l=170, r=170, t=30, b=8))
+
+
+# ---------- Perfil ----------
 def radar(js: list[dict]) -> go.Figure:
-    """Percentis nos 6 eixos (para fora = melhor). Eixo sem dado quebra a linha em vez de cair no centro:
-    o vazio não pode parecer valor baixo. Com 1 jogador, o eixo sem dado ganha o rótulo "sem dado"."""
+    """Onde o jogador está, eixo a eixo, no grupo de comparação? Eixo sem dado interrompe a linha em vez de
+    cair no centro: o vazio não pode parecer valor baixo."""
     so_um = len(js) == 1
     eixos = [CURTO[i["id"]] + (" (sem dado)" if so_um and i["id"] in ausentes(js[0]) else "") for i in INDICADORES]
     fechado = eixos + eixos[:1]
     fig = go.Figure(go.Scatterpolar(r=[50] * len(fechado), theta=fechado, mode="lines", hoverinfo="skip",
-                                    line=dict(color=TEXTO_2, dash="dot", width=1)))
+                                    line=dict(color=TEXTO_3, dash="dot", width=1), name="mediana do grupo"))
     for k, j in enumerate(js):
         r = [j[f"p_{i['id']}"] for i in INDICADORES]
-        completo = all(v is not None for v in r)
         cor = SERIES[k % len(SERIES)]
         fig.add_trace(go.Scatterpolar(
             r=r + r[:1], theta=fechado, mode="lines+markers", connectgaps=False, name=j["nome"],
-            line=dict(color=cor, width=2.5), marker=dict(size=8, color=cor),
-            fill="toself" if completo and so_um else None, fillcolor="rgba(42,120,214,0.15)",
+            line=dict(color=cor, width=2.5), marker=dict(size=8, color=cor, line=dict(color="white", width=1.5)),
+            fill="toself" if so_um and all(v is not None for v in r) else None, fillcolor="rgba(42,120,214,0.15)",
             hovertemplate=f"<b>{j['nome']}</b><br>%{{theta}}: percentil %{{r:.0f}}<extra></extra>"))
     fig.update_layout(polar=dict(
         bgcolor="rgba(0,0,0,0)",
         radialaxis=dict(range=[0, 100], tickvals=[25, 50, 75, 100], gridcolor=GRADE, linecolor=EIXO,
                         tickfont=dict(size=10), angle=90, tickangle=90),
-        angularaxis=dict(gridcolor=GRADE, linecolor=EIXO, rotation=90, direction="clockwise")),
-        showlegend=not so_um, legend=dict(orientation="h", y=-0.12))
-    fig = _base(fig, 400)
-    fig.update_layout(margin=dict(l=70, r=70, t=30, b=30 if so_um else 60), showlegend=not so_um)
+        angularaxis=dict(gridcolor=GRADE, linecolor=EIXO, rotation=90, direction="clockwise")))
+    fig = _base(fig, 400 if so_um else 440, dict(l=70, r=70, t=30, b=30 if so_um else 70))
+    fig.update_layout(showlegend=not so_um, legend=dict(orientation="h", y=-0.12, x=0.5, xanchor="center"))
+    return fig
+
+
+def _enxame(xs: list[float], diametro: float) -> list[float]:
+    """Deslocamento vertical de cada ponto num beeswarm: em ordem de x, cada ponto ocupa a menor altura livre.
+    Unidades: as mesmas de x (já normalizadas para a largura do painel)."""
+    ordem = sorted(range(len(xs)), key=lambda i: xs[i])
+    colocados: list[tuple[float, float]] = []
+    ys = [0.0] * len(xs)
+    for i in ordem:
+        x = xs[i]
+        vizinhos = [(px, py) for px, py in colocados if abs(px - x) < diametro]
+        k = 0
+        while True:
+            y = (k + 1) // 2 * diametro * (1 if k % 2 else -1)
+            if all((px - x) ** 2 + (py - y) ** 2 >= diametro ** 2 for px, py in vizinhos):
+                break
+            k += 1
+        ys[i] = y
+        colocados.append((x, y))
+        colocados = [(px, py) for px, py in colocados if px > x - diametro]
+    return ys
+
+
+ESCALA = {  # valor bruto -> exibição
+    "altura": (1, "altura (pol)", "{:.1f}"), "vertical": (1, "salto vertical (pol)", "{:.1f}"),
+    "speed_score": (1, "speed score", "{:.1f}"), "fatia_jardas": (100, "fatia das jardas do time (%)", "{:.1f}"),
+    "breakout_idade": (1, "idade de breakout (anos) · menor = melhor", "{:.0f}"),
+    "idade_draft": (1, "idade no Draft (anos) · menor = melhor", "{:.0f}"),
+}
+
+
+def distribuicoes(j: dict, ref: list[dict]) -> go.Figure:
+    """O que os percentis querem dizer em valores reais? Seis enxames (beeswarm) em múltiplos pequenos: cada
+    ponto cinza é um WR do grupo 2010–2023; o losango laranja é o jogador em foco."""
+    fig = make_subplots(rows=3, cols=2, vertical_spacing=0.16, horizontal_spacing=0.08,
+                        subplot_titles=[ESCALA[i["id"]][1] for i in INDICADORES])
+    for n_ind, ind in enumerate(INDICADORES):
+        k = ind["id"]
+        lin, col = n_ind // 2 + 1, n_ind % 2 + 1
+        mult, _, fmt = ESCALA[k]
+        pts = [(r[f"v_{k}"] * mult, r) for r in ref if r[f"v_{k}"] is not None and math.isfinite(r[f"v_{k}"])]
+        xs = [x for x, _ in pts]
+        lo, hi = min(xs), max(xs)
+        amplitude = (hi - lo) or 1
+        ys = _enxame([(x - lo) / amplitude for x in xs], 0.012)
+        teto = max(abs(y) for y in ys) or 1
+        ys = [y / teto for y in ys]  # comprime pilhas altas (valores discretos) para caber no painel
+        fig.add_trace(go.Scatter(
+            x=xs, y=ys, mode="markers", marker=dict(size=4.5, color=CINZA, opacity=0.55),
+            customdata=[[r["nome"], r["ano"]] for _, r in pts],
+            hovertemplate="%{customdata[0]} (%{customdata[1]}): %{x:" + fmt[2:-1] + "}<extra></extra>"),
+            row=lin, col=col)
+        mediana = sorted(xs)[len(xs) // 2]
+        fig.add_vline(x=mediana, line=dict(color=TEXTO_3, dash="dot", width=1), row=lin, col=col)
+        v = j[f"v_{k}"]
+        if v is not None and math.isfinite(v):
+            fig.add_trace(go.Scatter(
+                x=[v * mult], y=[0], mode="markers+text", text=[fmt.format(v * mult).replace(".", ",")],
+                textposition="top center", textfont=dict(color=TEXTO, size=12),
+                marker=dict(symbol="diamond", size=15, color=LARANJA, line=dict(color="white", width=2)),
+                hovertemplate=f"<b>{j['nome']}</b>: %{{x:{fmt[2:-1]}}} · percentil {round(j[f'p_{k}'])}<extra></extra>"),
+                row=lin, col=col)
+        else:
+            rotulo = ("não atingiu 20% em nenhuma temporada" if j[f"s_{k}"] == "nao_atingiu"
+                      else "sem dado (não testou)" if k in ("vertical", "speed_score", "altura") else "sem dado")
+            fig.add_annotation(x=(lo + hi) / 2, y=0, text=f"<i>{j['nome']}: {rotulo}</i>", showarrow=False,
+                               bgcolor="rgba(252,252,251,0.9)", font=dict(color=TEXTO_2, size=12), row=lin, col=col)
+        fig.update_yaxes(visible=False, range=[-1.35, 1.35], fixedrange=True, row=lin, col=col)
+        fig.update_xaxes(fixedrange=True, showgrid=False, row=lin, col=col)
+    for a in fig.layout.annotations[:6]:
+        a.update(font=dict(size=12, color=TEXTO_2))
+    return _base(fig, 620, dict(l=8, r=8, t=28, b=8))
+
+
+def trajetoria(j: dict, limiar: float) -> go.Figure:
+    """Quando ele passou a dominar o ataque? Fatia das jardas do time em cada temporada universitária,
+    com o limiar de breakout. A última barra é a que entra na nota."""
+    t = j["trajetoria"]
+    rotulos = [f"{s['temporada']}<br><span style='font-size:11px'>{s['time']}</span>" for s in t]
+    fatias = [(s["fatia"] or 0) * 100 for s in t]
+    cores = [AZUL if f >= limiar * 100 else BANDA for f in fatias]
+    fig = go.Figure(go.Bar(
+        x=rotulos, y=fatias, marker=dict(color=cores, cornerradius=4), width=0.55,
+        text=[f"{_fmt(f, 1)}%" for f in fatias], textposition="outside", cliponaxis=False,
+        textfont=dict(color=TEXTO, size=12),
+        customdata=[[_fmt(s["jardas"] or 0), _fmt(s["jardas_time"] or 0)] for s in t],
+        hovertemplate="%{x}<br>%{customdata[0]} de %{customdata[1]} jardas do time<extra></extra>"))
+    fig.add_hline(y=limiar * 100, line=dict(color=TEXTO_2, dash="dash", width=1),
+                  annotation_text=f"limiar de breakout ({round(limiar * 100)}%)", annotation_position="top left",
+                  annotation_font=dict(size=11, color=TEXTO_2))
+    if j.get("breakout_temporada"):
+        i = next((n for n, s in enumerate(t) if s["temporada"] == j["breakout_temporada"]), None)
+        if i is not None:
+            fig.add_annotation(x=rotulos[i], y=fatias[i], text="breakout", yshift=34, showarrow=False,
+                               font=dict(size=11, color=AZUL))
+    fig.add_annotation(x=rotulos[-1], y=0, text="entra na nota", yshift=-4, yanchor="top", showarrow=False,
+                       font=dict(size=10, color=TEXTO_3))
+    fig.update_yaxes(title="% das jardas aéreas do time", range=[0, max(fatias + [limiar * 100]) * 1.3],
+                     fixedrange=True)
+    fig.update_xaxes(fixedrange=True, showgrid=False)
+    return _base(fig, 340, dict(l=8, r=16, t=16, b=8))
+
+
+def comparaveis(vizinhos: list[dict], j: dict, mediana_grupo: float) -> go.Figure:
+    """Jogadores com perfil parecido, quanto produziram? Jardas nas 3 primeiras temporadas dos 10 vizinhos
+    (do mais ao menos parecido), com a mediana deles e a do grupo inteiro como referência."""
+    nomes = [f"{v['nome']} ({v['ano']})" for v in vizinhos]
+    jardas = [v["jardas"] for v in vizinhos]
+    med = sorted(jardas)[len(jardas) // 2] if len(jardas) % 2 else sum(sorted(jardas)[len(jardas) // 2 - 1:
+                                                                                         len(jardas) // 2 + 1]) / 2
+    fig = go.Figure()
+    fig.add_vline(x=mediana_grupo, line=dict(color=TEXTO_3, dash="dot", width=1),
+                  annotation_text=f"mediana do grupo: {_fmt(mediana_grupo)}", annotation_position="bottom right",
+                  annotation_font=dict(size=11, color=TEXTO_3))
+    fig.add_vline(x=med, line=dict(color=AZUL, dash="dash", width=1.5),
+                  annotation_text=f"mediana dos vizinhos: {_fmt(med)}", annotation_position="top right",
+                  annotation_font=dict(size=11, color=AZUL))
+    fig.add_trace(go.Scatter(
+        x=jardas, y=nomes, mode="markers", marker=dict(size=11, color=AZUL, line=dict(color="white", width=1.5)),
+        customdata=[[round(v["distancia"], 1), v["eixos_comuns"], v["pick"]] for v in vizinhos],
+        hovertemplate="<b>%{y}</b><br>%{x:,.0f} jardas em 3 temporadas<br>pick %{customdata[2]}"
+                      "<br>diferença média de %{customdata[0]} pontos de percentil em %{customdata[1]} indicadores"
+                      "<extra></extra>"))
+    if j.get("tem_desfecho"):
+        fig.add_trace(go.Scatter(
+            x=[j["jardas"]], y=[f"▶ {j['nome']} (real)"], mode="markers",
+            marker=dict(symbol="diamond", size=14, color=LARANJA, line=dict(color="white", width=2)),
+            hovertemplate=f"<b>{j['nome']}</b>: %{{x:,.0f}} jardas (o que de fato aconteceu)<extra></extra>"))
+    fig.update_yaxes(autorange="reversed", fixedrange=True, showgrid=False)
+    fig.update_xaxes(title="jardas nas 3 primeiras temporadas (temporada regular)", rangemode="tozero",
+                     fixedrange=True)
+    return _base(fig, 90 + 30 * (len(vizinhos) + (1 if j.get("tem_desfecho") else 0)), dict(l=8, r=24, t=24, b=8))
+
+
+def cenarios_jogador(notas: list[dict], peso_atual: int) -> go.Figure:
+    """A posição dele depende da hipótese sobre o Combine? Nota em cada cenário, com a faixa por teste ausente."""
+    pesos = [r["peso"] for r in notas]
+    fig = go.Figure([
+        go.Scatter(x=pesos + pesos[::-1], y=[r["faixa_max"] for r in notas] + [r["faixa_min"] for r in notas][::-1],
+                   mode="lines", fill="toself", fillcolor="rgba(183,211,246,0.55)", line=dict(width=0),
+                   hoverinfo="skip"),
+        go.Scatter(x=pesos, y=[r["nota"] for r in notas], mode="lines+markers", line=dict(color=AZUL, width=2.5),
+                   marker=dict(size=[14 if p == peso_atual else 8 for p in pesos],
+                               color=[LARANJA if p == peso_atual else AZUL for p in pesos],
+                               line=dict(color="white", width=1.5)),
+                   customdata=[[r["faixa_min"], r["faixa_max"]] for r in notas],
+                   hovertemplate="Peso atlético %{x}%<br>Percentil %{y:.0f}"
+                                 "<br>Faixa: %{customdata[0]:.0f} a %{customdata[1]:.0f}<extra></extra>"),
+    ])
+    fig.add_hline(y=50, line=dict(color=TEXTO_3, dash="dot", width=1))
+    fig.update_xaxes(tickvals=pesos, ticktext=[f"{p}%" for p in pesos], title="peso do perfil atlético na nota",
+                     fixedrange=True)
+    fig.update_yaxes(range=[0, 100], title="percentil composto", fixedrange=True)
+    return _base(fig, 320)
+
+
+def desfecho_temporadas(j: dict, medianas: list[float | None]) -> go.Figure:
+    """O que aconteceu na NFL, temporada a temporada, perto do esperado para a rodada dele?"""
+    x = ["1ª temporada", "2ª temporada", "3ª temporada"]
+    fig = go.Figure([
+        go.Bar(x=x, y=j["jardas_temporada"], marker=dict(color=AZUL, cornerradius=4), width=0.5,
+               text=[_fmt(v) for v in j["jardas_temporada"]], textposition="outside", cliponaxis=False,
+               textfont=dict(color=TEXTO), hovertemplate="%{x}: %{y:,.0f} jardas<extra></extra>"),
+        go.Scatter(x=x, y=medianas, mode="markers", marker=dict(symbol="line-ew", size=40, color=TEXTO_2,
+                                                               line=dict(width=3, color=TEXTO_2)),
+                   hovertemplate=f"Mediana dos WRs de {j['rodada']}ª rodada (2010–2023): %{{y:,.0f}}<extra></extra>"),
+    ])
+    topo = max(list(j["jardas_temporada"]) + [m or 0 for m in medianas]) or 100
+    fig.update_yaxes(title="jardas na temporada regular", range=[0, topo * 1.2], fixedrange=True)
+    fig.update_xaxes(fixedrange=True, showgrid=False)
+    return _base(fig, 320)
+
+
+# ---------- Validação ----------
+def calibracao(nota: list[dict], pick: list[dict]) -> go.Figure:
+    """Quem tem nota alta produziu mais? Jardas em 3 temporadas por decil (1 = melhores), pela nota e pelo
+    pick, no mesmo eixo: ponto = mediana, traço = metade central (25% a 75%)."""
+    fig = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.05,
+                        subplot_titles=["por decil da nota", "por decil do pick real (referência)"])
+    for col, linhas in ((1, nota), (2, pick)):
+        dec = [r["decil"] for r in linhas]
+        for r in linhas:
+            fig.add_trace(go.Scatter(x=[r["decil"]] * 2, y=[r["q1"], r["q3"]], mode="lines",
+                                     line=dict(color=BANDA, width=6), hoverinfo="skip"), row=1, col=col)
+        fig.add_trace(go.Scatter(
+            x=dec, y=[r["mediana"] for r in linhas], mode="markers",
+            marker=dict(size=10, color=AZUL if col == 1 else TEXTO_2, line=dict(color="white", width=1.5)),
+            customdata=[[r["q1"], r["q3"], r["n"], round(r["acima_2000"] * 100)] for r in linhas],
+            hovertemplate="Decil %{x}<br>Mediana: %{y:,.0f} jardas<br>Metade central: %{customdata[0]:,.0f} a "
+                          "%{customdata[1]:,.0f}<br>%{customdata[3]}% passaram de 2.000 · n = %{customdata[2]}"
+                          "<extra></extra>"), row=1, col=col)
+        fig.update_xaxes(tickvals=list(range(1, 11)), title="decil (1 = melhores)", fixedrange=True, showgrid=False,
+                         row=1, col=col)
+    fig.update_yaxes(title="jardas em 3 temporadas", rangemode="tozero", fixedrange=True, row=1, col=1)
+    fig.update_yaxes(fixedrange=True, row=1, col=2)
+    for a in fig.layout.annotations:
+        a.update(font=dict(size=12, color=TEXTO_2))
+    return _base(fig, 340, dict(l=8, r=16, t=28, b=8))
+
+
+def por_classe(linhas: list[dict], ultimo_com_desfecho: int) -> go.Figure:
+    """O sinal da nota é estável entre as classes? Múltiplos pequenos: Spearman por classe do Draft, com IC de
+    95%. Esquerda: nota × produção (e o pick como referência); direita: nota × pick, até a classe mais recente."""
+    fig = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.05,
+                        subplot_titles=["Correlação com a produção (classes com 3 temporadas)",
+                                        "Nota × pick real (todas as classes)"])
+
+    def serie(metrica, col, cor, nome, deslocamento, simbolo="circle"):
+        rs = [r for r in linhas if r["metrica"] == metrica]
+        fig.add_trace(go.Scatter(
+            x=[r["ano"] + deslocamento for r in rs], y=[r["valor"] for r in rs], mode="markers", name=nome,
+            marker=dict(size=8, color=cor, symbol=simbolo, line=dict(color="white", width=1)),
+            error_y=dict(type="data", symmetric=False, array=[r["ic_max"] - r["valor"] for r in rs],
+                         arrayminus=[r["valor"] - r["ic_min"] for r in rs], color=cor, thickness=1.2, width=0),
+            customdata=[[r["ano"], r["ic_min"], r["ic_max"], r["n"]] for r in rs],
+            hovertemplate=f"{nome}<br>Classe %{{customdata[0]}}: %{{y:+.2f}}<br>IC 95%: %{{customdata[1]:+.2f}} a "
+                          "%{customdata[2]:+.2f} · n = %{customdata[3]}<extra></extra>",
+            showlegend=col == 1), row=1, col=col)
+
+    serie("pick_x_desfecho", 1, CINZA, "pick × produção (referência)", 0.18, "square")
+    serie("nota_x_desfecho", 1, AZUL, "nota × produção", -0.18)
+    serie("nota_x_pick", 2, AZUL, "nota × pick", 0)
+    for col in (1, 2):
+        fig.add_hline(y=0, line=dict(color=TEXTO_2, width=1), row=1, col=col)
+        fig.update_xaxes(dtick=2, fixedrange=True, showgrid=False, row=1, col=col)
+    fig.update_yaxes(range=[-0.6, 1], title="Spearman", fixedrange=True, row=1, col=1)
+    fig.update_yaxes(fixedrange=True, row=1, col=2)
+    for a in fig.layout.annotations:
+        a.update(font=dict(size=12, color=TEXTO_2))
+    fig = _base(fig, 360, dict(l=8, r=16, t=28, b=8))
+    fig.update_layout(showlegend=True, legend=dict(orientation="h", y=-0.15, x=0))
     return fig
 
 
 def sensibilidade_validacao(pesos: list[int], valores: list[float], ic_min: list[float], ic_max: list[float],
                             atual: int) -> go.Figure:
-    """Spearman parcial (nota × produção, descontado o pick) para cada peso atlético, com IC de 95%."""
+    """Quanto peso dar ao Combine? Spearman parcial (nota × produção, descontado o pick) por peso, com IC 95%."""
     fig = go.Figure([
         go.Scatter(x=pesos + pesos[::-1], y=ic_max + ic_min[::-1], mode="lines", fill="toself",
                    fillcolor="rgba(42,120,214,0.15)", line=dict(width=0), hoverinfo="skip"),
         go.Scatter(x=pesos, y=valores, mode="lines+markers", line=dict(color=AZUL, width=2.5),
-                   marker=dict(size=[13 if p == atual else 7 for p in pesos],
-                               color=[LARANJA if p == atual else AZUL for p in pesos]),
+                   marker=dict(size=[14 if p == atual else 8 for p in pesos],
+                               color=[LARANJA if p == atual else AZUL for p in pesos],
+                               line=dict(color="white", width=1.5)),
                    customdata=list(zip(ic_min, ic_max)),
                    hovertemplate="Peso atlético %{x}%<br>Spearman parcial %{y:+.2f}"
                                  "<br>IC 95%: %{customdata[0]:+.2f} a %{customdata[1]:+.2f}<extra></extra>"),
     ])
     fig.add_hline(y=0, line=dict(color=TEXTO_2, width=1))
-    fig.update_xaxes(title="peso do perfil atlético na nota (%)", tickvals=pesos, gridcolor=GRADE, fixedrange=True)
-    fig.update_yaxes(title="nota × produção, descontado o pick", gridcolor=GRADE, zeroline=False, fixedrange=True)
-    fig = _base(fig, 300)
-    fig.update_layout(margin=dict(l=8, r=16, t=8, b=8))
-    return fig
+    fig.update_xaxes(title="peso do perfil atlético na nota (%)", tickvals=pesos, fixedrange=True)
+    fig.update_yaxes(title="nota × produção, descontado o pick", fixedrange=True)
+    return _base(fig, 300)
+
+
+# referências usadas pelas páginas para explicar as cores
+LEGENDA_SLOPE = (f"Laranja: a nota coloca o jogador bem acima de onde o Draft o colocou; azul: bem abaixo. "
+                 f"Divergências com nota ≥ {NOTA_ALTA} e pick da {RODADA_TARDIA}ª rodada em diante são as que o texto "
+                 "aponta.")
