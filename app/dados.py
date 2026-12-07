@@ -36,7 +36,8 @@ def _conexao() -> duckdb.DuckDBPyConnection:
             try:
                 if not ARQ_DB.exists() or ARQ_DB.stat().st_mtime < ARQ_JSON.stat().st_mtime:
                     construir(ARQ_JSON, ARQ_DB)
-                _con = duckdb.connect(str(ARQ_DB), read_only=True)
+                # Uma thread: ver app/__init__.py (cota de CPU na hospedagem)
+                _con = duckdb.connect(str(ARQ_DB), read_only=True, config={"threads": 1})
             except (json.JSONDecodeError, KeyError, TypeError) as erro:
                 raise DadosIndisponiveis(
                     f"{ARQ_JSON.name} está corrompido ou num formato antigo ({type(erro).__name__}: {erro}). "

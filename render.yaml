@@ -12,3 +12,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
+      # Uma thread por biblioteca numérica (também fixado em app/__init__.py): ver o comentário lá
+      - key: POLARS_MAX_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
