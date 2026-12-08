@@ -28,7 +28,7 @@ INDICADORES = [
         "id": "altura", "nome": "Altura", "grupo": "atletico", "unidade": "pol", "maior_melhor": True,
         "peso_no_grupo": 1 / 3,
         "origem": "Literatura",
-        "fonte": "Teramoto, Cross & Willick (2016), JSCR 30(5) — verificação secundária",
+        "fonte": "Teramoto, Cross & Willick (2016), J Strength Cond Res 30(5):1379–1390",
         "dado": "nflverse combine `ht`; sem medição, altura listada na CFBD /draft/picks (marcada)",
         "justificativa_peso": "Um terço do bloco atlético. A literatura aponta altura e salto vertical como os "
         "testes que mais se associam à produção de WR, mas não dá pesos relativos; dividimos igualmente.",
@@ -37,7 +37,7 @@ INDICADORES = [
         "id": "vertical", "nome": "Salto vertical", "grupo": "atletico", "unidade": "pol", "maior_melhor": True,
         "peso_no_grupo": 1 / 3,
         "origem": "Literatura",
-        "fonte": "Teramoto et al. (2016); Jensen & Mulholland, CHANCE (ano/volume a confirmar)",
+        "fonte": "Teramoto et al. (2016); Mulholland & Jensen (2016), CHANCE 29(4):24–31",
         "dado": "nflverse combine `vertical`",
         "justificativa_peso": "Um terço do bloco atlético, pelo mesmo motivo da altura.",
     },
@@ -45,7 +45,7 @@ INDICADORES = [
         "id": "speed_score", "nome": "Speed Score", "grupo": "atletico", "unidade": "", "maior_melhor": True,
         "peso_no_grupo": 1 / 3,
         "origem": "Prática de mercado",
-        "fonte": "Bill Barnwell (autoria a confirmar): peso × 200 / (40 jardas)⁴",
+        "fonte": "Bill Barnwell (2008), Football Outsiders: peso × 200 / (40 jardas)⁴",
         "dado": "nflverse combine `wt` e `forty`",
         "justificativa_peso": "Um terço do bloco atlético. Ajusta a velocidade pelo peso; Kuzmits & Adams (2008) "
         "não acharam associação do sprint com sucesso de WR, por isso o bloco atlético inteiro pesa pouco (20% na base).",
@@ -54,7 +54,7 @@ INDICADORES = [
         "id": "fatia_jardas", "nome": "Fatia das jardas do time", "grupo": "producao", "unidade": "%",
         "maior_melhor": True, "peso_no_grupo": 0.5,
         "origem": "Literatura + prática",
-        "fonte": "Jensen & Mulholland, CHANCE (fatia das jardas no último ano); dominator rating (RotoViz, PlayerProfiler)",
+        "fonte": "Mulholland & Jensen (2016), CHANCE (fatia das jardas no último ano); dominator rating (RotoViz, PlayerProfiler)",
         "dado": "CFBD /stats/player/season (receiving): jardas do jogador ÷ jardas de todos os recebedores do time, "
         "no último ano universitário com estatística",
         "justificativa_peso": "Metade do bloco de produção: é a única métrica de produção com apoio acadêmico, e "

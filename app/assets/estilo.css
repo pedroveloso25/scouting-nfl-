@@ -123,7 +123,9 @@ main { max-width: 1440px; margin: 0 auto; padding: var(--e-5) var(--e-6) var(--e
 }
 .segmentado label.dash-options-list-option:first-child { margin-left: 0; }
 .segmentado label.dash-options-list-option:hover { background: var(--t2); color: var(--giz); }
-.segmentado label:has(input:checked) { background: var(--campo); border-color: var(--campo); color: #fff; position: relative; z-index: 1; }
+.segmentado label:has(input:checked), .segmentado label.dash-options-list-option.selected { background: var(--campo); border-color: var(--campo); color: #fff; position: relative; z-index: 1; }
+/* o Dash pinta o texto da opção selecionada com uma cor própria; aqui ele herda o branco do botão ativo */
+.segmentado .dash-options-list-option-text, .segmentado .dash-options-list-option-text * { color: inherit !important; }
 .segmentado .dash-options-list-option-wrapper { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .segmentado label:has(input:focus-visible) { outline: 2px solid var(--campo-claro); outline-offset: 2px; z-index: 2; }
 
