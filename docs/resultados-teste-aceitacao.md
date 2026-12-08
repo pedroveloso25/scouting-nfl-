@@ -7,10 +7,11 @@ Protocolo, tarefas e gabaritos: [teste-aceitacao.md](teste-aceitacao.md).
 - **Participantes:** 3 pessoas fora da equipe, amigas do Pedro, que não tinham visto o app.
 - **Condução:** o Pedro leu cada tarefa como está no protocolo, sem apontar abas nem botões, com limite de
   4 minutos por tarefa e ajuda só no fim.
-- **Registro:** as anotações de cada sessão foram organizadas num protótipo feito no Muse, que formatou as
-  respostas nas tabelas abaixo.
-- **Data das sessões:** [PREENCHER] · **Versão do app:** [PREENCHER: local ou Render] · **Gravação de tela:**
-  [PREENCHER: sim/não]
+- **Registro:** tempos medidos com cronômetro por quem conduziu. Sem anotações durante as sessões e sem gravação:
+  o registro foi escrito depois e organizado num protótipo feito no Muse, que formatou as respostas nas tabelas
+  abaixo. Por isso as falas são paráfrases, não citações literais.
+- **Data das sessões:** 07/12/2026 · **Versão do app:** local, no computador de quem conduziu (antes das correções
+  listadas abaixo) · **Gravação de tela:** não
 
 | Código | Perfil do protocolo | O que sabe |
 | --- | --- | --- |
@@ -94,13 +95,14 @@ critérios de sucesso. São amigos de quem conduziu, o que tende a deixar as res
 | T6 | 2 | 1 | 0 | 3:20 | Checklist de nível + slider de rodadas: casuais erram um dos dois filtros antes de ver o estado vazio |
 | T7 | 2 | 1 | 0 | 1:50 | Achar a rota Validação no menu; um casual inverteu “mais/menos” na primeira leitura |
 
-Regra do protocolo: o que travou 2 ou mais pessoas é corrigido antes da entrega e retestado com uma pessoa nova.
+Regra do protocolo: o que travou 2 ou mais pessoas é corrigido antes da entrega.
 Travaram 2 pessoas (parcial ou não concluiu): **T1, T3, T4 e T5**. As correções estão abaixo.
 
-> **A conferir:** em T1, P2 e P3 aparecem escolhendo "os 3 de nota mais alta, todos de 1ª rodada". No app, as 3
-> maiores notas de 2026 não são todas de 1ª rodada em nenhum cenário. No Base, são exatamente Hurst, Bell e
-> Brazzell (picks 84, 94 e 83); no "Só produção", KC Concepcion (1ª rodada), Hurst e Bell. Confirmar com P2 e P3
-> (ou com a gravação) o que eles viram antes de usar essas duas linhas no relatório.
+> **Sobre T1:** P2 e P3 escolheram pelas 3 barras mais altas, todas de jogadores de 1ª rodada. Na classe de 2026 isso
+> não acontece em nenhum cenário (no Base, as 3 maiores são Hurst, Bell e Brazzell, de 3ª rodada). A única classe
+> em que as 3 maiores notas são todas de 1ª rodada é 2024 (Nabers, Harrison Jr. e Odunze no Base). A explicação mais
+> provável, não confirmada, é que os dois estavam olhando outra classe sem perceber. Se for isso, é um achado de
+> interface: a classe em exibição não chamou atenção suficiente.
 
 ## Correções feitas
 
@@ -113,7 +115,20 @@ Travaram 2 pessoas (parcial ou não concluiu): **T1, T3, T4 e T5**. As correçõ
 | T4 | Subaba Comparáveis (a 4ª) não descoberta | A Visão geral abre com o resumo "Dos 10 WRs com perfil mais parecido, X de 10 passaram de 2.000 jardas" e o link "Ver quem são →" | `app/pages/jogador.py` |
 | T5 | Não montaram o link (dropdown e cenário esquecido) | Botão "Copiar link desta comparação", com uma frase dizendo quem e qual cenário o link abre | `app/pages/comparar.py` |
 
-**Reteste:** [PENDENTE. O protocolo pede refazer T1, T3, T4 e T5 com uma pessoa nova, na versão corrigida.]
+**Limite:** as correções não foram testadas com usuários. Elas atacam o ponto de travamento observado, mas só um
+teste com uma pessoa que nunca viu o app mostraria se resolveram (quem já fez as tarefas sabe onde estão as coisas).
 
 Travaram 1 pessoa, ficam registrados e entram na discussão: T2 (P2, Speed Score), T6 (P3 não entendeu o que
 afrouxar no estado vazio) e T7 (P2 inverteu "mais/menos" na primeira leitura).
+
+## Critérios de sucesso da Etapa 1
+
+Os três critérios estão no slide 12 da apresentação da Etapa 1. Pelo protocolo, só P1 (perfil 1) conta para julgá-los;
+P2 e P3 aparecem para mostrar o que acontece com quem não conhece o domínio.
+
+| Critério da Etapa 1 | Como foi medido | Resultado | Atingido? |
+| --- | --- | --- | --- |
+| "Top 10 preliminar em uma sessão de até 10 minutos." | T1 (escolher os prioritários) + T3 (ver quem entra no top 10 ao mudar o cenário) | P1: 1:12 + 2:20 = 3:32, as duas concluídas. P2 e P3 não concluíram as duas (T1 parcial/não; T3 não/parcial). | **Parcialmente.** Atingido pelo participante mais próximo da persona, com folga. Não atingido pelos casuais. E o teste não pediu um Top 10 completo, só os 3 prioritários e quem entra no top 10: o critério não foi medido exatamente como foi escrito. |
+| "Produto aberto antes das reuniões de fevereiro e abril." | Não é medível num teste de tarefas: é sobre uso real na rotina da persona | O app sobe com um comando e tem link publicado. Para a classe nova, o pipeline precisa rodar depois do Combine. | **Não avaliável com este teste.** Fica para a discussão de produção (rotina de atualização). |
+| "Todo WR do Top 10 com dois indicadores registrados." | Conferência nos dados, não no teste com usuários: o Top 10 de cada classe (2010–2026) nos cenários 0%, 20% e 40% | 510 posições de Top 10; todos os WRs têm pelo menos 2 dos 6 indicadores medidos (mínimo encontrado: 2). Só 1 dos 547 WRs da base tem um indicador só, e ele não chega ao Top 10 em nenhum desses cenários. | **Sim, nos dados atuais**, mas por resultado e não por regra: nada no cálculo impede um WR com 1 indicador de entrar no Top 10. O filtro "Mínimo de indicadores medidos" permite exigir isso. |
+

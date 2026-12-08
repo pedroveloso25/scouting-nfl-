@@ -85,19 +85,20 @@ Resultados das sessões e correções feitas: [resultados-teste-aceitacao.md](re
 | T6 | | | | | |
 | T7 | | | | | |
 
-Regra para corrigir: o que travou **2 ou mais pessoas** é corrigido antes da entrega e o teste daquela tarefa é
-refeito com uma pessoa nova. O que travou só 1 pessoa é registrado e discutido.
+Regra para corrigir: o que travou **2 ou mais pessoas** é corrigido antes da entrega. O que travou só 1 pessoa é
+registrado e discutido. O roteiro pede o registro do que foi corrigido, não um novo teste: as correções ficam
+declaradas como não verificadas com usuários.
 
 ## 7. Critérios de sucesso da Etapa 1
 
-**[PENDENTE: colar aqui os critérios de sucesso declarados na Etapa 1. Eles não estão nos arquivos da pasta do
-projeto, e o roteiro pede para retomá-los textualmente.]**
+Textualmente, do slide 12 da apresentação da Etapa 1 ("Sucesso e Etapa 2"):
 
-Para cada critério, registrar:
+1. "Top 10 preliminar em uma sessão de até 10 minutos."
+2. "Produto aberto antes das reuniões de fevereiro e abril."
+3. "Todo WR do Top 10 com dois indicadores registrados."
 
-| Critério da Etapa 1 | Tarefa(s) que o medem | Resultado no teste | Atingido? (sim / parcialmente / não) | Evidência |
-| --- | --- | --- | --- | --- |
-| | | | | |
+A avaliação de cada um está em [resultados-teste-aceitacao.md](resultados-teste-aceitacao.md), seção "Critérios
+de sucesso da Etapa 1".
 
 Vocabulário para o relatório: "3 de 3 participantes concluíram T1 em menos de 2 minutos" é evidência; "os usuários
 gostaram" não é. Se um critério não for atingido, dizer isso e o que faltaria; a rubrica pontua a honestidade
