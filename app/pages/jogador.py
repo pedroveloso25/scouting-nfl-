@@ -14,6 +14,7 @@ from pipeline.indicadores import INDICADORES
 
 from .. import dados, graficos, modelos
 from ..componentes import (
+    ROTULOS_DROPDOWN,
     avisos, caixa_textos, carimbo, carregando, cartao_prospecto, controle_peso, estado_vazio, icone, mini_cartao,
     pista, regua, ROTULO_STATUS,
 )
@@ -77,13 +78,15 @@ def layout(id=None, **query):
             estado_vazio(f"Não há jogador com o código “{id}” na base.",
                          ["O código é ano-pick (ex.: 2024-4). ",
                           dcc.Link("Voltar ao ranking", href="/" + query_peso(peso)), " ou escolha um jogador:"]),
-            dcc.Dropdown(id="jg-busca", options=dados.opcoes_jogadores(), placeholder="Buscar jogador pelo nome"),
+            dcc.Dropdown(labels=ROTULOS_DROPDOWN,
+                         id="jg-busca", options=dados.opcoes_jogadores(), placeholder="Buscar jogador pelo nome"),
         ])
     return html.Div([
         dcc.Store(id="jg-id", data=id),
         html.Div(className="barra-acoes", children=[
             dcc.Link([icone("seta-esquerda"), "Ranking"], id="jg-voltar", href="/", className="voltar"),
-            dcc.Dropdown(id="jg-busca", options=dados.opcoes_jogadores(), placeholder="Buscar outro jogador",
+            dcc.Dropdown(labels=ROTULOS_DROPDOWN,
+                         id="jg-busca", options=dados.opcoes_jogadores(), placeholder="Buscar outro jogador",
                          className="busca"),
             dcc.Link(["Comparar com outros", icone("seta-direita")], id="jg-comparar", href="/comparar",
                      className="botao"),

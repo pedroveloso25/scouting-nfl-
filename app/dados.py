@@ -112,6 +112,17 @@ def opcoes_jogadores() -> list[dict]:
     return [{"label": f"{r['nome']} ({r['ano']}, pick {r['pick']})", "value": r["id"]} for r in df.iter_rows(named=True)]
 
 
+@lru_cache
+def opcoes_por_classe() -> dict[int, list[dict]]:
+    """Opções do seletor de jogadores agrupadas por classe, em ordem de pick, com a universidade (Comparar)."""
+    df = _sql("SELECT id, nome, ano, pick, universidade FROM jogadores ORDER BY ano DESC, pick")
+    por_ano: dict[int, list[dict]] = {}
+    for r in df.iter_rows(named=True):
+        por_ano.setdefault(r["ano"], []).append(
+            {"label": f"{r['nome']} · pick {r['pick']} · {r['universidade']} ({r['ano']})", "value": r["id"]})
+    return por_ano
+
+
 def rotulo_nivel(chave: str) -> str:
     return NIVEIS[chave][0]
 

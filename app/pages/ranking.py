@@ -8,6 +8,7 @@ from dash import Input, Output, callback, dcc, html
 
 from .. import dados, graficos, imagens
 from ..componentes import (
+    ROTULOS_DROPDOWN,
     acao_curta, avisos, caixa_textos, carimbo, carregando, controle_peso, estado_vazio, pista,
 )
 from ..estado import (
@@ -28,7 +29,8 @@ def layout(**query):
              html.Div(className="painel-filtros", children=[
                 html.Div(className="controle", children=[
                     html.Label("Classe do Draft", htmlFor="rk-ano"),
-                    dcc.Dropdown(id="rk-ano", options=dados.anos(), value=f.ano, clearable=False, searchable=False),
+                    dcc.Dropdown(labels=ROTULOS_DROPDOWN,
+                                 id="rk-ano", options=dados.anos(), value=f.ano, clearable=False, searchable=False),
                 ]),
                 html.Div(className="controle", children=[
                     html.Span("Nível da conferência", className="rotulo"),
@@ -42,7 +44,8 @@ def layout(**query):
                 ]),
                 html.Div(className="controle", children=[
                     html.Label("Mínimo de indicadores (de 6)", htmlFor="rk-min-ind"),
-                    dcc.Dropdown(id="rk-min-ind", options=[{"label": "qualquer" if k == 0 else f"{k} ou mais", "value": k}
+                    dcc.Dropdown(labels=ROTULOS_DROPDOWN,
+                                 id="rk-min-ind", options=[{"label": "qualquer" if k == 0 else f"{k} ou mais", "value": k}
                                                            for k in range(MAX_INDICADORES + 1)],
                                  value=f.min_ind, clearable=False, searchable=False),
                 ]),

@@ -405,9 +405,12 @@ tr.forte td, td.forte { font-weight: 600; }
 }
 
 /* comparação: seletor de jogadores e amostras de série */
-.seletor-jogadores { max-width: 900px; margin-bottom: var(--e-4); }
+.seletor-jogadores { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--e-4); max-width: 1000px; margin-bottom: var(--e-4); }
+@media (max-width: 600px) { .seletor-jogadores { grid-template-columns: minmax(0, 1fr); } }
 .amostra-th { display: inline-block; width: 10px; height: 10px; margin-right: var(--e-2); vertical-align: 1px; }
 .dash-dropdown-value-item { color: var(--giz); }
+/* comparação tem limite de 4: "selecionar todos" não faz sentido (é o único seletor múltiplo do app) */
+.dash-dropdown-actions { display: none; }
 .metodologia > p, .metodologia > ul { max-width: 80ch; }
 .ranking-grade > *, .perfil-grade > * { min-width: 0; }
 

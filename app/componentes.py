@@ -16,6 +16,14 @@ ROTULO_STATUS = {
 }
 
 
+# Textos dos seletores do Dash (o padrão vem em inglês)
+ROTULOS_DROPDOWN = {
+    "select_all": "Selecionar todos", "deselect_all": "Limpar seleção", "selected_count": "{num_selected} selecionados",
+    "search": "Buscar", "clear_search": "Limpar busca", "clear_selection": "Limpar seleção",
+    "no_options_found": "Nada encontrado",
+}
+
+
 def controle_peso(id_: str, valor: int) -> html.Div:
     """A faixa de cenário: o controle que muda a nota em todas as telas. Rótulo com "Combine": no teste de
     aceitação, 2 de 3 participantes procuraram o peso do Combine e não o reconheceram em "perfil atlético"."""
