@@ -50,9 +50,39 @@ def _conexao() -> duckdb.DuckDBPyConnection:
         return _con
 
 
+_INTEIROS = {"tinyint", "smallint", "integer", "bigint", "hugeint", "utinyint", "usmallint", "uinteger", "ubigint"}
+
+
+def _tipo_polars(t) -> pl.DataType | None:
+    """Tipo Polars equivalente ao do DuckDB; None deixa o Polars inferir (structs)."""
+    if t.id in _INTEIROS:
+        return pl.Int64
+    if t.id in ("double", "float", "decimal"):
+        return pl.Float64
+    if t.id == "varchar":
+        return pl.Utf8
+    if t.id == "boolean":
+        return pl.Boolean
+    if t.id == "list":
+        filho = _tipo_polars(t.child)
+        return pl.List(filho) if filho is not None else None
+    return None
+
+
 def _sql(consulta: str, params: list | None = None) -> pl.DataFrame:
+    """Resultado da consulta como DataFrame, montado a partir de linhas Python.
+
+    Não usa `.pl()` (exportação Arrow do DuckDB para o Polars): no Render, essa chamada travava dentro do código
+    nativo, sem erro (a pilha registrada pelo vigia de requisições lentas parava em `_relation.py ... in pl`);
+    consultas de uma linha passavam. Não reproduzia localmente nem em container. Com no máximo alguns
+    milhares de linhas, montar pelas linhas custa milissegundos e não depende de threads nativas.
+    """
     # cursor() por consulta: a conexão do DuckDB não deve ser compartilhada entre threads do servidor
-    return _conexao().cursor().sql(consulta, params=params or None).pl()
+    rel = _conexao().cursor().sql(consulta, params=params or None)
+    colunas, tipos = rel.columns, [_tipo_polars(t) for t in rel.types]
+    linhas = rel.fetchall()
+    df = pl.DataFrame(linhas, schema=colunas, orient="row", infer_schema_length=None)
+    return df.with_columns(pl.col(c).cast(t) for c, t in zip(colunas, tipos) if t is not None and df[c].dtype != t)
 
 
 # ---------- tabelas pequenas e estáveis: lidas uma vez ----------
