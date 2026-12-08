@@ -73,6 +73,8 @@ Confiança na ação sugerida (1–5): __ · O que aumentaria a confiança: ____
 
 ## 6. Consolidação (vai para o relatório)
 
+Resultados das sessões e correções feitas: [resultados-teste-aceitacao.md](resultados-teste-aceitacao.md).
+
 | # | Concluíram (de N) | Tempo mediano | Principal ponto de travamento | Correção feita | Arquivo / commit |
 | --- | --- | --- | --- | --- | --- |
 | T1 | | | | | |
