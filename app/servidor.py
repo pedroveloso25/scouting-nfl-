@@ -31,8 +31,8 @@ def _erro_em_callback(erro: Exception) -> None:
     traceback.print_exception(erro, file=sys.stderr)
     set_props("erro-global", {"children": html.Div(className="aviso aviso-erro", role="alert", children=[
         html.Strong("Algo deu errado ao atualizar esta visão. "),
-        "O que está na tela pode não corresponder aos filtros. Recarregue a página; se persistir, volte aos "
-        f"filtros padrão. (Detalhe técnico: {type(erro).__name__}.)",
+        "O que está na tela pode não corresponder aos filtros. Recarregue a página; se persistir, ",
+        dcc.Link("volte aos filtros padrão", href="/"), ".",
     ])})
 
 
@@ -41,6 +41,8 @@ app = Dash(
     title="Filtro de Promessas", suppress_callback_exceptions=True, on_error=_erro_em_callback,
 )
 server = app.server  # para servidores WSGI (gunicorn) no deploy
+# Idioma declarado: leitores de tela e hifenização em português
+app.index_string = app.index_string.replace("<html>", '<html lang="pt-BR">', 1)
 
 
 LIMITE_LENTA_S = 20
@@ -84,12 +86,12 @@ app.layout = html.Div([
     dcc.Location(id="navegar", refresh="callback-nav"),
     html.Header(className="topo", children=html.Div(className="topo-inner", children=[
         html.Div(className="marca", children=[
-            dcc.Link("Filtro de Promessas", href="/", className="titulo", id="nav-titulo"),
-            html.Span("Wide Receivers no NFL Draft: perfil atlético e produção universitária, comparados a WRs "
-                      "draftados de 2010 a 2023", className="sub"),
+            dcc.Link(["Filtro ", html.Span("de"), " Promessas"], href="/", className="titulo", id="nav-titulo",
+                     title="Wide Receivers no NFL Draft, comparados aos WRs draftados de 2010 a 2023"),
         ]),
-        html.Nav(className="abas", children=[dcc.Link(rotulo, href=href, id=i) for i, rotulo, href in MENU]),
-        html.Div(id="chip-cenario", className="chip", role="status"),
+        html.Nav(className="abas", **{"aria-label": "Principal"},
+                 children=[dcc.Link(rotulo, href=href, id=i) for i, rotulo, href in MENU]),
+        html.Div(id="chip-cenario", className="topo-cenario", role="status"),
     ])),
     html.Main([html.Div(id="erro-global"), dash.page_container]),
     html.Footer(className="rodape", children=(
@@ -107,8 +109,16 @@ def menu(estado):
     peso = estado.get("peso", PESO_BASE)
     ranking = estado.get("ranking") or query_peso(peso)
     hrefs = ["/" + ranking, "/comparar" + query_peso(peso), "/validacao" + query_peso(peso), "/metodologia"]
-    chip = [html.Span("Cenário ativo: "), html.Strong(f"{rotulo_cenario(peso)} ({peso}% atlético)")]
+    chip = [html.Span("Cenário"), html.Strong(f"{rotulo_cenario(peso)} · {peso}%")]
     return hrefs + [hrefs[0], chip]
+
+
+@app.callback([Output(i, "className") for i, _, _ in MENU], Input("_pages_location", "pathname"))
+def menu_ativo(caminho):
+    """A aba do menu da página aberta fica marcada (o perfil de jogador pertence ao Ranking)."""
+    caminho = caminho or "/"
+    ativo = next((i for i, _, href in MENU[1:] if caminho.startswith(href)), MENU[0][0])
+    return ["ativo" if i == ativo else "" for i, _, _ in MENU]
 
 
 clientside_callback(

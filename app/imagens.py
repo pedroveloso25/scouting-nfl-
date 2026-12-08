@@ -25,7 +25,7 @@ def foto(j: dict) -> str:
 
 def time(sigla: str | None) -> dict:
     """Nome, cores e logo do time da NFL que draftou o jogador."""
-    t = dados.times().get(sigla) or {"sigla": sigla, "nome": sigla or "—", "cor": "#52514e", "cor2": None,
+    t = dados.times().get(sigla) or {"sigla": sigla, "nome": sigla or "—", "cor": "#3d5d8c", "cor2": None,
                                       "logo_url": None}
     return {**t, "logo": (_local("nfl", sigla) or t["logo_url"]) if sigla else None}
 

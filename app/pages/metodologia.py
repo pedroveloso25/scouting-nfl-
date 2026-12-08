@@ -14,7 +14,7 @@ dash.register_page(__name__, path="/metodologia", name="Metodologia", title="Met
 
 
 def _tabela(cabecalho: list[str], linhas: list[list]) -> html.Div:
-    return html.Div(className="cartao tabela-rolagem", children=html.Table([
+    return html.Div(className="painel tabela-rolagem", children=html.Table([
         html.Thead(html.Tr([html.Th(c) for c in cabecalho])),
         html.Tbody([html.Tr([html.Td(c) for c in linha]) for linha in linhas]),
     ]))
@@ -24,7 +24,7 @@ def layout(**_):
     m = dados.meta()
     ind = dados.indicadores()
     return html.Div(className="metodologia", children=[
-        html.H2("Metodologia"),
+        html.H1("Metodologia"),
         html.P(className="lead", children=(
             "Para quem: o Diretor de Scouting Universitário de uma franquia da NFL, que decide em quais Wide "
             "Receivers investir escolhas do Draft. O produto é uma segunda opinião baseada em dados, ao lado do "
@@ -54,19 +54,23 @@ def layout(**_):
             ["Peso atlético (cenário)", "Vale em todas as telas e aparece no topo", "É a hipótese de trabalho: trocar "
              "de tela não pode mudar a nota sem aviso"],
             ["Classe, nível da conferência, rodadas, mínimo de indicadores", "São do Ranking; voltam ao retornar a "
-             "ele pelo menu ou pelo link “← Ranking”", "No perfil e na comparação, um filtro de grupo não teria efeito"],
+             "ele pelo menu ou pelo link “Ranking” do perfil", "No perfil e na comparação, um filtro de grupo não teria efeito"],
             ["Jogadores em comparação", "Só na tela Comparar", "Seleção explícita do usuário"],
             ["Tudo acima", "Fica na URL: um link copiado reabre a mesma visão", "Permite compartilhar a análise"],
         ]),
 
         html.H3("Gráficos e a pergunta que cada um responde"),
         _tabela(["Tela", "Gráfico", "Pergunta do Diretor", "Por que esta forma"], [
-            ["Ranking", "Barras com faixa", "Quem tem o melhor perfil na classe, e o quanto a ordem depende dos testes "
-             "não realizados?", "Comparar magnitudes numa lista ordenada; a faixa mostra a incerteza sem esconder a nota"],
+            ["Ranking", "Pistas de 0 a 100 com faixa", "Quem tem o melhor perfil na classe, e o quanto a ordem depende "
+             "dos testes não realizados?", "Comparar magnitudes numa lista ordenada, todas partindo do zero na mesma "
+             "régua; a faixa hachurada mostra a incerteza sem esconder a nota, e o carimbo marca a nota acima do Draft"],
             ["Ranking", "Bump chart dos cenários", "Quem entra e quem sai do topo quando o peso do Combine muda?",
              "Mostra a mudança de posição entre os 6 cenários de uma vez, em vez de 6 rankings lado a lado"],
             ["Ranking", "Slope chart nota × Draft", "Onde a nota discorda do mercado?",
              "Duas ordens do mesmo grupo; linhas que cruzam muito são as divergências"],
+            ["Perfil", "Medições em pista", "Quanto vale cada indicador, e qual não foi medido?",
+             "A mesma régua de 0 a 100 do ranking, uma por indicador, com o valor bruto ao lado; teste ausente fica "
+             "carimbado na pista em vez de virar zero"],
             ["Perfil", "Radar de percentis", "Onde ele está, eixo a eixo?", "Seis medidas na mesma escala (percentil); "
              "eixo sem dado interrompe a linha"],
             ["Perfil", "Beeswarm em múltiplos pequenos", "O que o percentil quer dizer em valores reais (segundos, "

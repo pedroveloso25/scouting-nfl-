@@ -31,12 +31,12 @@ def layout(**query):
     avisos_url: list[str] = []
     peso = ler_peso(query, avisos_url)
     return html.Div([
-        html.H2("A nota acerta?"),
+        html.H1("A nota acerta?"),
         html.P("Validação retrospectiva com os WRs draftados de 2010 a 2023: correlação de Spearman entre a nota e "
                "as jardas nas 3 primeiras temporadas, com intervalo de confiança de 95% por bootstrap.",
                className="lead"),
         avisos(avisos_url),
-        html.Div(className="controles", children=[controle_peso("vl-peso", peso)]),
+        controle_peso("vl-peso", peso),
         carregando(html.Div(id="vl-conteudo")),
     ])
 
@@ -71,9 +71,9 @@ def atualizar(peso, estado):
         ])
 
     conteudo = html.Div([
-        caixa_textos(textos),
+        caixa_textos(textos, faixa=True),
         html.Div(className="perfil-grade", children=[
-            html.Div(className="cartao tabela-rolagem", children=html.Table([
+            html.Div(className="painel tabela-rolagem", children=html.Table([
                 html.Thead(html.Tr([html.Th("Comparação"), html.Th("Spearman", className="num"),
                                     html.Th("IC 95%", className="num"), html.Th("n", className="num")])),
                 html.Tbody([html.Tr([
@@ -83,17 +83,17 @@ def atualizar(peso, estado):
                 ], className="forte" if k == "parcial_nota_desfecho_dado_pick" and r == "passados" else None)
                     for r, k, rotulo in LINHAS]),
             ])),
-            html.Div(className="cartao", children=[
-                html.P("Sensibilidade ao cenário", className="titulo-grafico"),
-                html.P("Correlação além do pick para cada peso atlético; o ponto laranja é o cenário atual. Faixa = "
+            html.Div(className="painel", children=[
+                html.H2("Sensibilidade ao cenário", className="titulo-grafico"),
+                html.P("Correlação além do pick para cada peso atlético; o losango verde é o cenário atual. Faixa = "
                        "IC 95%.", className="nota-rodape"),
                 dcc.Graph(figure=graficos.sensibilidade_validacao(
                     PESOS, sens["valor"].to_list(), sens["ic_min"].to_list(), sens["ic_max"].to_list(), peso),
                     config=graficos.CONFIG),
             ]),
         ]),
-        html.Div(className="cartao", children=[
-            html.P("Quem tem nota alta produziu mais?", className="titulo-grafico"),
+        html.Div(className="painel", children=[
+            html.H2("Quem tem nota alta produziu mais?", className="titulo-grafico"),
             html.P(f"Os {sum(r['n'] for r in cal_nota)} WRs de 2010–2023 divididos em 10 grupos iguais, pela nota (esquerda) e pelo pick real "
                    "(direita). Ponto = mediana de jardas nas 3 primeiras temporadas; barra clara = metade central "
                    "(25% a 75%). Se a nota ordenasse a produção tão bem quanto o Draft, os dois painéis teriam a mesma "
@@ -101,8 +101,8 @@ def atualizar(peso, estado):
             dcc.Graph(figure=graficos.calibracao(cal_nota, dados.calibracao(peso, "pick").to_dicts()),
                       config=graficos.CONFIG),
         ]),
-        html.Div(className="cartao", children=[
-            html.P("O sinal é estável entre as classes?", className="titulo-grafico"),
+        html.Div(className="painel", children=[
+            html.H2("O sinal é estável entre as classes?", className="titulo-grafico"),
             html.P("Spearman por classe do Draft, com intervalo de 95% (bootstrap). Cada classe tem cerca de 30 WRs, "
                    "por isso os intervalos são largos: olhe a tendência, não uma classe isolada.",
                    className="nota-rodape"),
@@ -110,9 +110,9 @@ def atualizar(peso, estado):
         ]),
         html.H3("Maiores discrepâncias (nota × jardas acima do esperado pelo pick)"),
         html.Div(className="perfil-grade", children=[
-            html.Div(className="cartao tabela-rolagem", children=[html.P("Nota acima da produção", className="titulo-grafico"),
+            html.Div(className="painel tabela-rolagem", children=[html.H2("Nota acima da produção", className="titulo-grafico"),
                                                                   tabela_disc("nota_acima_da_producao")]),
-            html.Div(className="cartao tabela-rolagem", children=[html.P("Produção acima da nota", className="titulo-grafico"),
+            html.Div(className="painel tabela-rolagem", children=[html.H2("Produção acima da nota", className="titulo-grafico"),
                                                                   tabela_disc("producao_acima_da_nota")]),
         ]),
     ])

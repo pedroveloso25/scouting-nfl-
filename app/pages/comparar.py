@@ -6,7 +6,9 @@ from dash import Input, Output, State, callback, clientside_callback, dcc, html
 from pipeline.indicadores import INDICADORES
 
 from .. import dados, graficos
-from ..componentes import avisos, caixa_textos, carregando, controle_peso, mini_cartao
+from ..componentes import (
+    ROTULO_STATUS, avisos, caixa_textos, carregando, controle_peso, icone, mini_cartao, pistas_comparadas,
+)
 from ..estado import MAX_COMPARAR, ler_ids, ler_peso, query_peso, rotulo_cenario
 from ..textos import ausentes, textos_comparar
 
@@ -18,22 +20,21 @@ def layout(**query):
     peso = ler_peso(query, avisos_url)
     ids = ler_ids(query, dados.ids_existentes(), avisos_url)
     return html.Div([
-        html.H2("Comparar jogadores"),
+        html.H1("Comparar jogadores"),
         html.P("Mesmos indicadores e mesmo grupo de comparação para todos: percentis entre WRs draftados de 2010 "
                "a 2023.", className="lead"),
         avisos(avisos_url),
-        html.Div(className="controles", children=[
-            html.Div(className="controle controle-largo", children=[
-                html.Label(f"Jogadores (até {MAX_COMPARAR})", htmlFor="cp-ids"),
-                dcc.Dropdown(id="cp-ids", options=dados.opcoes_jogadores(), value=ids, multi=True,
-                             placeholder="Digite um nome para adicionar um jogador"),
-            ]),
-            controle_peso("cp-peso", peso),
+        controle_peso("cp-peso", peso),
+        html.Div(className="controle seletor-jogadores", children=[
+            html.Label(f"Jogadores (até {MAX_COMPARAR})", htmlFor="cp-ids"),
+            dcc.Dropdown(id="cp-ids", options=dados.opcoes_jogadores(), value=ids, multi=True,
+                         placeholder="Digite um nome para adicionar um jogador"),
         ]),
         # No teste de aceitação, 2 de 3 participantes não montaram o link pedido: dependia de copiar a barra de
         # endereço e de lembrar do cenário. O botão copia o endereço atual e o resumo diz o que o link vai abrir.
         html.Div(className="copiar-link", children=[
-            html.Button("Copiar link desta comparação", id="cp-copiar", className="botao", n_clicks=0),
+            html.Button([icone("copiar"), "Copiar link desta comparação"], id="cp-copiar", className="botao",
+                        n_clicks=0),
             html.Span(id="cp-link-resumo", className="nota-rodape"),
             html.Span(id="cp-copiar-status", className="nota-rodape", role="status"),
         ]),
@@ -52,7 +53,7 @@ def atualizar(ids, peso, estado):
     ids = (ids or [])[:MAX_COMPARAR]
     js = dados.jogadores(ids, peso)
     textos = textos_comparar(js, peso=peso)
-    conteudo = [caixa_textos(textos)]
+    conteudo = [caixa_textos(textos, faixa=True)]
     if len(js) >= 2:
         def celula(j, i):
             p = j[f"p_{i['id']}"]
@@ -61,13 +62,22 @@ def atualizar(ids, peso, estado):
                            className="num" + (" melhor" if melhor else "") + (" ausente" if p is None else ""))
         conteudo += [html.Div(className="grade-mini", children=[
             mini_cartao(j, f"/jogador/{j['id']}" + query_peso(peso), f"percentil {round(j['nota'])}",
-                        cor=graficos.SERIES[k]) for k, j in enumerate(js)])]
+                        cor=graficos.SERIES[k], tracejada=graficos.TRACOS[k] == "dash")
+            for k, j in enumerate(js)])]
+        conteudo += [html.Div(className="painel", children=[
+            html.H2("Medições lado a lado", className="titulo-grafico"),
+            html.P("Percentil de cada indicador entre os WRs draftados de 2010 a 2023, na mesma régua de 0 a 100. "
+                   "Traço = mediana do grupo; carimbo = teste não realizado.", className="nota-rodape"),
+            pistas_comparadas(js, INDICADORES, ausentes, ROTULO_STATUS),
+        ])]
         conteudo += [html.Div(className="perfil-grade", children=[
-            html.Div(className="cartao", children=dcc.Graph(figure=graficos.radar(js), config=graficos.CONFIG)),
-            html.Div(className="cartao tabela-rolagem", children=html.Table([
+            html.Div(className="painel painel-radar", children=dcc.Graph(figure=graficos.radar(js),
+                                                                        config=graficos.CONFIG)),
+            html.Div(className="painel tabela-rolagem comparar-tabela", children=html.Table([
                 html.Thead(html.Tr([html.Th("Percentil")] + [
-                    html.Th(dcc.Link(j["nome"], href=f"/jogador/{j['id']}" + query_peso(peso)), className="num")
-                    for j in js])),
+                    html.Th([html.Span(className="amostra-th", style={"background": graficos.SERIES[k]}),
+                             dcc.Link(j["nome"], href=f"/jogador/{j['id']}" + query_peso(peso))], className="num")
+                    for k, j in enumerate(js)])),
                 html.Tbody(
                     [html.Tr([html.Td("Nota composta", className="forte")] + [
                         html.Td(round(j["nota"]), className="num forte") for j in js])]

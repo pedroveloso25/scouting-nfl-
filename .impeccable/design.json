@@ -1,0 +1,516 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T15:38:32+00:00",
+  "title": "Design System: Filtro de Promessas",
+  "extensions": {
+    "colorMeta": {
+      "t0": {
+        "role": "neutral",
+        "displayName": "Fundo de sala",
+        "canonical": "#0b1422",
+        "tonalRamp": [
+          "#0b1422",
+          "#111d2f",
+          "#182841",
+          "#22385a",
+          "#2f4a72",
+          "#3d5d8c",
+          "#56749f",
+          "#8b9cb4"
+        ]
+      },
+      "t1": {
+        "role": "neutral",
+        "displayName": "Painel",
+        "canonical": "#111d2f",
+        "tonalRamp": [
+          "#0b1422",
+          "#111d2f",
+          "#182841",
+          "#22385a",
+          "#2f4a72",
+          "#3d5d8c",
+          "#56749f",
+          "#8b9cb4"
+        ]
+      },
+      "t2": {
+        "role": "neutral",
+        "displayName": "Painel em destaque",
+        "canonical": "#182841",
+        "tonalRamp": [
+          "#0b1422",
+          "#111d2f",
+          "#182841",
+          "#22385a",
+          "#2f4a72",
+          "#3d5d8c",
+          "#56749f",
+          "#8b9cb4"
+        ]
+      },
+      "t3": {
+        "role": "neutral",
+        "displayName": "Filete",
+        "canonical": "#22385a",
+        "tonalRamp": [
+          "#0b1422",
+          "#111d2f",
+          "#182841",
+          "#22385a",
+          "#2f4a72",
+          "#3d5d8c",
+          "#56749f",
+          "#8b9cb4"
+        ]
+      },
+      "t4": {
+        "role": "neutral",
+        "displayName": "Eixo",
+        "canonical": "#2f4a72",
+        "tonalRamp": [
+          "#0b1422",
+          "#111d2f",
+          "#182841",
+          "#22385a",
+          "#2f4a72",
+          "#3d5d8c",
+          "#56749f",
+          "#8b9cb4"
+        ]
+      },
+      "t5": {
+        "role": "neutral",
+        "displayName": "Hachura",
+        "canonical": "#3d5d8c",
+        "tonalRamp": [
+          "#0b1422",
+          "#111d2f",
+          "#182841",
+          "#22385a",
+          "#2f4a72",
+          "#3d5d8c",
+          "#56749f",
+          "#8b9cb4"
+        ]
+      },
+      "linha-controle": {
+        "role": "neutral",
+        "displayName": "Contorno de controle",
+        "canonical": "#56749f",
+        "tonalRamp": [
+          "#0b1422",
+          "#111d2f",
+          "#182841",
+          "#22385a",
+          "#2f4a72",
+          "#3d5d8c",
+          "#56749f",
+          "#8b9cb4"
+        ]
+      },
+      "giz": {
+        "role": "neutral",
+        "displayName": "Giz",
+        "canonical": "#eef2f7",
+        "tonalRamp": [
+          "#56749f",
+          "#8b9cb4",
+          "#a2b0c4",
+          "#b6c3d4",
+          "#cdd6e2",
+          "#dde3ec",
+          "#eef2f7",
+          "#f7f9fb"
+        ]
+      },
+      "giz-2": {
+        "role": "neutral",
+        "displayName": "Giz 2",
+        "canonical": "#b6c3d4",
+        "tonalRamp": [
+          "#56749f",
+          "#8b9cb4",
+          "#a2b0c4",
+          "#b6c3d4",
+          "#cdd6e2",
+          "#dde3ec",
+          "#eef2f7",
+          "#f7f9fb"
+        ]
+      },
+      "giz-3": {
+        "role": "neutral",
+        "displayName": "Giz 3",
+        "canonical": "#8b9cb4",
+        "tonalRamp": [
+          "#56749f",
+          "#8b9cb4",
+          "#a2b0c4",
+          "#b6c3d4",
+          "#cdd6e2",
+          "#dde3ec",
+          "#eef2f7",
+          "#f7f9fb"
+        ]
+      },
+      "campo": {
+        "role": "primary",
+        "displayName": "Verde de campo",
+        "canonical": "#23804b",
+        "tonalRamp": [
+          "#0e2c21",
+          "#164a30",
+          "#1d683f",
+          "#23804b",
+          "#5aa078",
+          "#86b99c",
+          "#b2d3c0",
+          "#deece4"
+        ]
+      },
+      "campo-claro": {
+        "role": "primary",
+        "displayName": "Verde de campo claro",
+        "canonical": "#5cc488",
+        "tonalRamp": [
+          "#1f4033",
+          "#356f52",
+          "#4b9e70",
+          "#5cc488",
+          "#85d3a6",
+          "#a5dfbe",
+          "#c6ead5",
+          "#e7f6ed"
+        ]
+      },
+      "crono": {
+        "role": "secondary",
+        "displayName": "Laranja de cronômetro",
+        "canonical": "#ff7a33",
+        "tonalRamp": [
+          "#502a1a",
+          "#8e4723",
+          "#cd632c",
+          "#ff7a33",
+          "#ff9b66",
+          "#ffb68f",
+          "#ffd0b8",
+          "#ffebe0"
+        ]
+      },
+      "erro": {
+        "role": "tertiary",
+        "displayName": "Vermelho de erro",
+        "canonical": "#ff5a5f",
+        "tonalRamp": [
+          "#502127",
+          "#8e353b",
+          "#cd4a4f",
+          "#ff5a5f",
+          "#ff8387",
+          "#ffa4a7",
+          "#ffc5c7",
+          "#ffe6e7"
+        ]
+      },
+      "ressalva": {
+        "role": "tertiary",
+        "displayName": "Âmbar de ressalva",
+        "canonical": "#e0b341",
+        "tonalRamp": [
+          "#473b1e",
+          "#7d662a",
+          "#b49137",
+          "#e0b341",
+          "#e8c670",
+          "#eed596",
+          "#f4e4bc",
+          "#faf4e2"
+        ]
+      },
+      "serie-1": {
+        "role": "tertiary",
+        "displayName": "Série azul",
+        "canonical": "#3987e5",
+        "tonalRamp": [
+          "#152e4f",
+          "#224e85",
+          "#2f6eba",
+          "#3987e5",
+          "#6aa5ec",
+          "#92bdf1",
+          "#bad5f6",
+          "#e1edfb"
+        ]
+      },
+      "serie-2": {
+        "role": "tertiary",
+        "displayName": "Série magenta",
+        "canonical": "#d55181",
+        "tonalRamp": [
+          "#431e31",
+          "#77304e",
+          "#ab426a",
+          "#d55181",
+          "#e07ca0",
+          "#e89fba",
+          "#f0c2d3",
+          "#f9e5ec"
+        ]
+      },
+      "serie-3": {
+        "role": "tertiary",
+        "displayName": "Série oliva",
+        "canonical": "#8a9a2e",
+        "tonalRamp": [
+          "#2d3418",
+          "#4e5820",
+          "#6f7d28",
+          "#8a9a2e",
+          "#a7b362",
+          "#bfc78c",
+          "#d6dcb6",
+          "#edf0e0"
+        ]
+      },
+      "serie-4": {
+        "role": "tertiary",
+        "displayName": "Série violeta (tracejada)",
+        "canonical": "#9085e9",
+        "tonalRamp": [
+          "#2f2e50",
+          "#514d87",
+          "#746cbd",
+          "#9085e9",
+          "#aca4ee",
+          "#c2bcf3",
+          "#d8d4f7",
+          "#eeedfc"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Numeral da nota no cartão de medição do perfil."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de página e nome do jogador; 2.25rem abaixo de 900px."
+      },
+      "headline-sm": {
+        "displayName": "Headline pequeno",
+        "purpose": "h2 e headline no celular."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Seções (h3), título de estado vazio, posição no ranking."
+      },
+      "title-sm": {
+        "displayName": "Title pequeno",
+        "purpose": "h4, título de gráfico, nome nas linhas de pista."
+      },
+      "body": {
+        "displayName": "Corpo",
+        "purpose": "Texto corrido, numerais tabulares."
+      },
+      "body-sm": {
+        "displayName": "Corpo pequeno",
+        "purpose": "Tabelas, avisos, identificação secundária."
+      },
+      "label": {
+        "displayName": "Rótulo",
+        "purpose": "Rótulos de controle e de bloco de leitura, cabeçalho de tabela."
+      },
+      "control": {
+        "displayName": "Controle",
+        "purpose": "Botões, segmentos, abas, navegação."
+      },
+      "support": {
+        "displayName": "Apoio",
+        "purpose": "Rodapé, notas, legenda, régua; piso de 13px."
+      }
+    },
+    "shadows": [
+      {
+        "name": "separacao-rolagem",
+        "value": "0 8px 16px -12px rgba(0, 0, 0, 0.8)",
+        "purpose": "Só na faixa de cenário fixa sob o topo (>900px), separando-a do conteúdo que rola por baixo."
+      }
+    ],
+    "motion": [
+      {
+        "name": "mov",
+        "value": "200ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Transição de cor, fundo e borda em hover/estado; seta do botão anda 3px."
+      },
+      {
+        "name": "crescer",
+        "value": "260ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Barra da pista cresce do zero (scaleX) ao renderizar ou trocar o cenário."
+      },
+      {
+        "name": "surgir",
+        "value": "260ms ease-out",
+        "purpose": "Faixa hachurada aparece por opacidade junto com a barra."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "Com prefers-reduced-motion, pistas não animam e transições vão a 0ms."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "celular",
+        "value": "600px"
+      },
+      {
+        "name": "tablet",
+        "value": "900px"
+      },
+      {
+        "name": "ranking-duas-colunas",
+        "value": "1240px"
+      },
+      {
+        "name": "conteiner",
+        "value": "1440px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão primário",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal; verde de campo sólido, cantos retos.",
+      "html": "<button class=\"ds-btn-primario\">Abrir perfil <svg class=\"ds-ic\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 12h15M13 6l6 6-6 6\"/></svg></button>",
+      "css": ".ds-btn-primario { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; cursor: pointer; background: var(--campo, #23804b); border: 1px solid var(--campo, #23804b); color: #fff; border-radius: 0; font: 600 1.0625rem/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.06em; transition: background 200ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-primario:hover { background: #2a915a; border-color: #2a915a; } .ds-ic { transition: transform 200ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-primario:hover .ds-ic { transform: translateX(3px); } .ds-btn-primario:focus-visible { outline: 2px solid var(--campo-claro, #5cc488); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botão",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Ação secundária sobre o fundo; contorno de controle.",
+      "html": "<button class=\"ds-btn\">Copiar link</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; cursor: pointer; background: var(--t0, #0b1422); border: 1px solid var(--linha-controle, #56749f); color: var(--giz, #eef2f7); border-radius: 0; font: 600 1.0625rem/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.06em; transition: background 200ms cubic-bezier(0.16,1,0.3,1), border-color 200ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:hover { background: var(--t2, #182841); border-color: var(--giz-2, #b6c3d4); } .ds-btn:focus-visible { outline: 2px solid var(--campo-claro, #5cc488); outline-offset: 2px; }"
+    },
+    {
+      "name": "Faixa de cenário",
+      "kind": "chip",
+      "refersTo": "segment",
+      "description": "Controle segmentado do peso do Combine; seleção em verde sólido.",
+      "html": "<div class=\"ds-faixa\"><span class=\"ds-faixa-rot\">Cenário: peso do Combine na nota</span><div class=\"ds-seg\"><button>0% · Só produção</button><button>10%</button><button class=\"ds-on\" aria-pressed=\"true\">20% · Base</button><button>30%</button><button>40% · Atlético</button></div></div>",
+      "css": ".ds-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; background: var(--t1, #111d2f); border: 1px solid var(--t3, #22385a); padding: 12px 24px; } .ds-faixa-rot { font: 600 1rem/1.2 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.08em; color: var(--giz-2, #b6c3d4); } .ds-seg { display: flex; flex-wrap: wrap; } .ds-seg button { margin-left: -1px; min-height: 44px; padding: 0 16px; cursor: pointer; border: 1px solid var(--linha-controle, #56749f); background: var(--t0, #0b1422); color: var(--giz-2, #b6c3d4); border-radius: 0; font: 600 1.0625rem/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; transition: background 200ms cubic-bezier(0.16,1,0.3,1), color 200ms cubic-bezier(0.16,1,0.3,1); } .ds-seg button:first-child { margin-left: 0; } .ds-seg button:hover { background: var(--t2, #182841); color: var(--giz, #eef2f7); } .ds-seg button.ds-on { background: var(--campo, #23804b); border-color: var(--campo, #23804b); color: #fff; position: relative; z-index: 1; } .ds-seg button:focus-visible { outline: 2px solid var(--campo-claro, #5cc488); outline-offset: 2px; position: relative; z-index: 2; }"
+    },
+    {
+      "name": "Navegação",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Topo em painel com abas sublinhadas em verde claro na página ativa.",
+      "html": "<header class=\"ds-topo\"><a class=\"ds-marca\" href=\"#\">Filtro <span>de</span> Promessas</a><nav class=\"ds-abas\"><a class=\"ds-ativo\" aria-current=\"page\" href=\"#\">Ranking</a><a href=\"#\">Comparar</a><a href=\"#\">Validação</a><a href=\"#\">Metodologia</a></nav></header>",
+      "css": ".ds-topo { display: flex; align-items: stretch; gap: 32px; min-height: 64px; padding: 0 32px; background: var(--t1, #111d2f); border-bottom: 1px solid var(--t3, #22385a); } .ds-marca { display: flex; align-items: center; font: 700 1.75rem/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; color: var(--giz, #eef2f7); text-decoration: none; } .ds-marca span { color: var(--giz-3, #8b9cb4); font-weight: 600; } .ds-abas { display: flex; gap: 4px; } .ds-abas a { display: flex; align-items: center; padding: 0 12px; color: var(--giz-2, #b6c3d4); text-decoration: none; font: 600 1.125rem/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 3px solid transparent; margin-bottom: -1px; transition: color 200ms cubic-bezier(0.16,1,0.3,1), border-color 200ms cubic-bezier(0.16,1,0.3,1); } .ds-abas a:hover { color: var(--giz, #eef2f7); } .ds-abas a.ds-ativo { color: var(--giz, #eef2f7); border-bottom-color: var(--campo-claro, #5cc488); } .ds-abas a:focus-visible { outline: 2px solid var(--campo-claro, #5cc488); outline-offset: 2px; }"
+    },
+    {
+      "name": "Campo / dropdown",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Dropdown e campos sobre o fundo, cantos retos, valor em condensada.",
+      "html": "<label class=\"ds-ctl\"><span>Classe do Draft</span><select class=\"ds-input\"><option>2026</option><option>2025</option></select></label>",
+      "css": ".ds-ctl span { display: block; margin-bottom: 8px; font: 600 0.9375rem/1.2 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.1em; color: var(--giz-3, #8b9cb4); } .ds-input { min-height: 44px; min-width: 200px; padding: 0 12px; background: var(--t0, #0b1422); border: 1px solid var(--linha-controle, #56749f); border-radius: 0; color: var(--giz, #eef2f7); font: 600 1.125rem 'Barlow Condensed', 'Arial Narrow', sans-serif; } .ds-input:hover { border-color: var(--giz-2, #b6c3d4); } .ds-input:focus-visible { outline: 2px solid var(--campo-claro, #5cc488); outline-offset: 2px; }"
+    },
+    {
+      "name": "Carimbo",
+      "kind": "chip",
+      "refersTo": "stamp",
+      "description": "Estado carimbado no lugar do dado: NOTA > DRAFT em laranja, ausente tracejado.",
+      "html": "<span class=\"ds-carimbo ds-draft\">Nota &gt; Draft</span> <span class=\"ds-carimbo ds-ausente\">não testou</span>",
+      "css": ".ds-carimbo { display: inline-block; padding: 2px 6px 1px; border: 1.5px solid currentColor; color: var(--giz-3, #8b9cb4); font: 700 0.8125rem/1.1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; transform: rotate(-2deg); } .ds-draft { color: var(--crono, #ff7a33); } .ds-ausente { border-style: dashed; }"
+    },
+    {
+      "name": "Linha de pista (assinatura)",
+      "kind": "custom",
+      "refersTo": "track",
+      "description": "A pista cronometrada numa linha do ranking: régua 0–100, faixa hachurada, mediana, barra do zero e numeral; versão divergente em laranja.",
+      "html": "<a class=\"ds-linha\" href=\"#\"><span class=\"ds-pos\">1</span><span class=\"ds-id\"><b>Ted Hurst</b><span>Pick 84 · Georgia St.</span></span><span class=\"ds-pista\" role=\"img\" aria-label=\"percentil 86, faixa possível de 61 a 87\"><span class=\"ds-faixa-h\" style=\"left:61%;width:26%\"></span><span class=\"ds-med\"></span><span class=\"ds-barra\" style=\"width:86%\"></span></span><span class=\"ds-num\">86</span></a>",
+      "css": ".ds-linha { display: grid; grid-template-columns: 2.25rem minmax(10rem,1fr) minmax(0,2fr) 4rem; align-items: center; column-gap: 12px; min-height: 58px; padding: 6px 12px; border-top: 1px solid var(--t3, #22385a); color: var(--giz, #eef2f7); text-decoration: none; transition: background 200ms cubic-bezier(0.16,1,0.3,1); } .ds-linha:hover { background: var(--t1, #111d2f); } .ds-linha:hover b { text-decoration: underline; text-decoration-color: var(--campo-claro, #5cc488); text-underline-offset: 4px; } .ds-linha:focus-visible { outline: 2px solid var(--campo-claro, #5cc488); outline-offset: 2px; } .ds-pos { font: 700 1.5625rem/1 'Barlow Condensed', 'Arial Narrow', sans-serif; color: var(--giz-3, #8b9cb4); text-align: right; } .ds-id b { display: block; font: 600 1.25rem/1.1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.02em; } .ds-id span { display: block; color: var(--giz-3, #8b9cb4); font: 400 0.9375rem/1.35 'Barlow', 'Segoe UI', system-ui, sans-serif; } .ds-pista { position: relative; height: 22px; background: var(--t1, #111d2f) linear-gradient(90deg, transparent calc(100% - 1px), var(--t3, #22385a) 0) 0 0 / 10% 100%; border: 1px solid var(--t3, #22385a); } .ds-faixa-h { position: absolute; top: 3px; bottom: 3px; background: repeating-linear-gradient(135deg, var(--t5, #3d5d8c) 0 2px, transparent 2px 6px); } .ds-med { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--giz-3, #8b9cb4); } .ds-barra { position: absolute; left: 0; top: 7px; height: 8px; background: var(--crono, #ff7a33); transform-origin: left center; animation: ds-crescer 260ms cubic-bezier(0.16,1,0.3,1) both; } .ds-num { font: 700 2rem/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-align: right; color: var(--crono, #ff7a33); font-variant-numeric: tabular-nums; } @keyframes ds-crescer { from { transform: scaleX(0); } to { transform: scaleX(1); } } @media (prefers-reduced-motion: reduce) { .ds-barra { animation: none; } }"
+    },
+    {
+      "name": "Painel de leitura",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Painel t1 com os blocos de texto dinâmico; Ação sugerida em laranja com quadrado.",
+      "html": "<section class=\"ds-painel\"><div class=\"ds-agir\"><span class=\"ds-rot\">Ação sugerida</span><p>Priorize a revisão de vídeo de <strong>Ted Hurst</strong>: o perfil nos dados é melhor que a posição no Draft.</p></div><div><span class=\"ds-rot\">O recorte</span><p class=\"ds-desc\">Você está vendo 36 WRs da classe de 2026 no cenário Base.</p></div></section>",
+      "css": ".ds-painel { display: flex; flex-direction: column; gap: 24px; max-width: 340px; background: var(--t1, #111d2f); border: 1px solid var(--t3, #22385a); padding: 24px; color: var(--giz, #eef2f7); font: 400 1rem/1.5 'Barlow', 'Segoe UI', system-ui, sans-serif; } .ds-rot { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font: 600 0.9375rem/1.2 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.1em; color: var(--giz-3, #8b9cb4); } .ds-agir .ds-rot { color: var(--crono, #ff7a33); } .ds-agir .ds-rot::before { content: \"\"; width: 10px; height: 10px; background: var(--crono, #ff7a33); flex: none; } .ds-agir p { margin: 0; font-size: 1.25rem; line-height: 1.4; } .ds-desc { margin: 0; font-size: 0.9375rem; color: var(--giz-3, #8b9cb4); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Ficha de medição do Combine",
+    "overview": "Cada Wide Receiver é lido como no dia do teste. O percentil é uma pista cronometrada de 0 a 100, a nota é um numeral de placar e o dado ausente é um campo carimbado no lugar onde o valor estaria. A interface é uma ficha técnica em tema escuro, feita para a sala projetada: contraste alto, texto que não desce de 13px, numerais tabulares em toda parte.\n\nO mundo é construído com uma escala tonal única de marinho e grafite (`t0` a `t5`), que dá todas as superfícies e filetes, e com três cores de papel fixo: verde de campo para estado ativo e seleção, laranja de cronômetro só para \"nota acima do Draft\" e para a ação sugerida, vermelho só para erro. Barlow Condensed em caixa alta dá voz a títulos, rótulos, controles e numerais; Barlow carrega o texto corrido. Cantos retos, filetes de 1px, uma única elevação (painel sobre fundo).\n\nA densidade é de prancheta de avaliador: listas longas de linhas de 58px, cada uma com posição, foto, identificação, logo, pista e numeral. Nada some: teste não realizado, faixa de incerteza e mediana do grupo continuam visíveis na própria pista.",
+    "keyCharacteristics": [
+      "Escala tonal marinho/grafite como única fonte de superfície e filete.",
+      "Papéis de cor fixos: verde = ativo/seleção, laranja = nota acima do Draft e ação sugerida, vermelho = erro.",
+      "A pista cronometrada (régua 0–100, faixa hachurada, barra a partir do zero, mediana) repetida no ranking, no perfil e no Comparar.",
+      "Carimbos inclinados no lugar do dado ausente ou do destaque.",
+      "Cantos retos em tudo, filetes de 1px, sem sombra de elevação.",
+      "Condensada em caixa alta com tracking para toda voz de interface; numerais tabulares."
+    ],
+    "rules": [
+      {
+        "name": "The Papel Fixo Rule",
+        "body": "Cada acento tem um único papel. Verde é estado ativo ou seleção; laranja é nota acima do Draft ou ação sugerida; vermelho é erro. Uma cor nova de destaque não entra: reaproveitar laranja para \"importante\" ou verde para \"positivo\" quebra a leitura da ficha inteira.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rampa Única Rule",
+        "body": "Superfície e filete saem só de `t0`–`t5` (mais `linha-controle` para controles). Nada de cinza solto nem de transparência branca como superfície; as únicas camadas translúcidas aceitas são os estados de hover/realce internos do Dash e o realce `.melhor` de tabela.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dois Lugares Rule",
+        "body": "Os tokens existem em `app/assets/estilo.css` e em `app/tema.py` (Plotly não lê CSS). Mudou um valor, muda nos dois, com o mesmo nome.",
+        "section": "colors"
+      },
+      {
+        "name": "The Voz Condensada Rule",
+        "body": "Tudo que é interface (título, rótulo, aba, botão, numeral) é Barlow Condensed em caixa alta com tracking; tudo que é frase é Barlow em caixa normal. Frase longa nunca vai em caixa alta.",
+        "section": "typography"
+      },
+      {
+        "name": "The Treze Pixels Rule",
+        "body": "A escala foi feita para leitura projetada: 13px é o mínimo para texto de apoio.",
+        "section": "typography"
+      },
+      {
+        "name": "The Régua Alinhada Rule",
+        "body": "Toda pista de uma lista usa a mesma coluna; a régua 0–100 fica acima e alinhada a ela. Uma pista fora da grade compartilhada deixa de ser comparável.",
+        "section": "layout"
+      },
+      {
+        "name": "The Uma Elevação Rule",
+        "body": "Painel sobre fundo é o único nível. Nenhum cartão flutua; a única sombra existe para uma faixa fixa sobre conteúdo em rolagem.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** tirar toda superfície e filete da rampa `t0`–`t5`, com controles contornados em `linha-controle`.",
+      "**Do** representar qualquer percentil como pista: régua 0–100, barra a partir do zero, mediana e faixa hachurada quando houver incerteza.",
+      "**Do** carimbar o dado ausente no lugar do valor (carimbo tracejado em `giz-3`), nunca escondê-lo.",
+      "**Do** reservar `crono` para nota acima do Draft e ação sugerida, e `campo`/`campo-claro` para estado ativo e seleção.",
+      "**Do** manter cantos retos (0px), filetes de 1px e alvos de 44px.",
+      "**Do** espelhar todo token novo em `app/tema.py` com o mesmo nome.",
+      "**Do** codificar a quarta série do Comparar também por traço tracejado."
+    ],
+    "donts": [
+      "**Don't** usar cartões arredondados com faixa lateral colorida nem painel claro; o mundo é a ficha escura de cantos retos.",
+      "**Don't** usar a paleta padrão de gráfico do Plotly; figuras usam `tema.py`.",
+      "**Don't** usar laranja para \"importante\", verde para \"bom\" ou vermelho fora de erro.",
+      "**Don't** adicionar sombra de elevação a cartões ou painéis.",
+      "**Don't** colocar texto abaixo de 13px nem frase longa em caixa alta.",
+      "**Don't** pintar texto com a cor do time; ela fica em campo e filete.",
+      "**Don't** usar marca da NFL como identidade visual; logos de times e escolas aparecem só como informação junto ao jogador."
+    ]
+  }
+}
