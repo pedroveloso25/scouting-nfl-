@@ -86,7 +86,7 @@ def _media_bloco(j: dict, grupo: str) -> float | None:
     return sum(v * w for v, w in vals) / sum(w for _, w in vals)
 
 
-def _divergentes(lista: list[dict]) -> tuple[list[dict], list[dict]]:
+def divergentes(lista: list[dict]) -> tuple[list[dict], list[dict]]:
     acima = [j for j in lista if j["nota"] >= NOTA_ALTA and j["rodada"] >= RODADA_TARDIA]
     abaixo = [j for j in lista if j["nota"] <= NOTA_BAIXA and j["rodada"] == 1]
     return acima, abaixo
@@ -164,7 +164,7 @@ def textos_ranking(lista: list[dict], f: FiltrosRanking, *, rotulos_nivel: dict[
         out["destacar"].append(f"Falta ao menos um teste atlético para {round(sem_atletico * 100)}% do recorte; "
                                f"com {f.peso}% de peso atlético, a ordem depende de dados incompletos.")
 
-    acima, abaixo = _divergentes(lista)
+    acima, abaixo = divergentes(lista)
     if acima:
         nomes = [f"{j['nome']} (percentil {_p(j['nota'])}, pick {j['pick']})" for j in acima[:3]]
         um = len(acima) == 1

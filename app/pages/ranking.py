@@ -11,7 +11,7 @@ from ..componentes import avisos, caixa_textos, carregando, controle_peso, estad
 from ..estado import (
     MAX_INDICADORES, NIVEIS, PESO_BASE, PESOS, RODADAS, VISTAS, FiltrosRanking, ler_ranking, query_peso, query_ranking,
 )
-from ..textos import textos_ranking
+from ..textos import NOTA_ALTA, RODADA_TARDIA, divergentes, textos_ranking
 
 dash.register_page(__name__, path="/", name="Ranking", title="Ranking · Filtro de Promessas")
 
@@ -26,6 +26,9 @@ def layout(**query):
             "relativa, não previsão de carreira.")),
         avisos(f.avisos),
         html.Div(className="controles", children=[
+            # Cenário primeiro: no teste de aceitação, quem procurou o peso do Combine olhou os filtros de cima
+            # e não chegou ao controle, que ficava por último.
+            controle_peso("rk-peso", f.peso),
             html.Div(className="controle", children=[
                 html.Label("Classe do Draft", htmlFor="rk-ano"),
                 dcc.Dropdown(id="rk-ano", options=dados.anos(), value=f.ano, clearable=False, searchable=False),
@@ -46,7 +49,6 @@ def layout(**query):
                                                        for k in range(MAX_INDICADORES + 1)],
                              value=f.min_ind, clearable=False, searchable=False),
             ]),
-            controle_peso("rk-peso", f.peso),
         ]),
         html.Div(id="rk-avisos-classe"),
         carregando(html.Div(id="rk-textos")),
@@ -67,11 +69,13 @@ def _legenda(itens):
                     children=[html.Span([html.I(className=c), t]) for c, t in itens])
 
 
-def _barras(lista):
+def _barras(lista, tem_tardios):
     fig = graficos.barras_ranking(lista, [imagens.foto(j) for j in lista],
                                   [imagens.time(j["time_sigla"])["logo"] for j in lista])
     return html.Div([
-        _legenda([("leg-nota", "percentil composto"),
+        _legenda([("leg-nota", "percentil composto")]
+                 + ([("leg-tardio", f"nota acima do Draft: percentil {NOTA_ALTA}+ e escolhido da "
+                                    f"{RODADA_TARDIA}ª rodada em diante")] if tem_tardios else []) + [
                   ("leg-banda", "faixa possível se os testes não realizados tivessem qualquer resultado"),
                   ("leg-mediana", "mediana do grupo (50)")]),
         dcc.Graph(id="rk-barras", figure=fig, config=graficos.CONFIG, clear_on_unhover=True),
@@ -139,7 +143,7 @@ def atualizar(ano, niveis, rodadas, min_ind, peso, vista):
     elif vista == "draft":
         grafico = _draft(lista)
     else:
-        grafico = _barras(lista)
+        grafico = _barras(lista, bool(divergentes(lista)[0]))
 
     q = query_ranking(f)
     return (f"Ranking da classe de {ano}", avisos(avisos_classe), caixa_textos(textos), grafico,

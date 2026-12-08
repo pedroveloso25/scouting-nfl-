@@ -1,13 +1,13 @@
 """Rota /comparar: 2 a 4 WRs lado a lado. Parâmetros: ?ids=2024-4,2024-9&peso=20"""
 
 import dash
-from dash import Input, Output, State, callback, dcc, html
+from dash import Input, Output, State, callback, clientside_callback, dcc, html
 
 from pipeline.indicadores import INDICADORES
 
 from .. import dados, graficos
 from ..componentes import avisos, caixa_textos, carregando, controle_peso, mini_cartao
-from ..estado import MAX_COMPARAR, ler_ids, ler_peso, query_peso
+from ..estado import MAX_COMPARAR, ler_ids, ler_peso, query_peso, rotulo_cenario
 from ..textos import ausentes, textos_comparar
 
 dash.register_page(__name__, path="/comparar", name="Comparar", title="Comparar · Filtro de Promessas")
@@ -26,16 +26,24 @@ def layout(**query):
             html.Div(className="controle controle-largo", children=[
                 html.Label(f"Jogadores (até {MAX_COMPARAR})", htmlFor="cp-ids"),
                 dcc.Dropdown(id="cp-ids", options=dados.opcoes_jogadores(), value=ids, multi=True,
-                             placeholder="Digite um nome"),
+                             placeholder="Digite um nome para adicionar um jogador"),
             ]),
             controle_peso("cp-peso", peso),
+        ]),
+        # No teste de aceitação, 2 de 3 participantes não montaram o link pedido: dependia de copiar a barra de
+        # endereço e de lembrar do cenário. O botão copia o endereço atual e o resumo diz o que o link vai abrir.
+        html.Div(className="copiar-link", children=[
+            html.Button("Copiar link desta comparação", id="cp-copiar", className="botao", n_clicks=0),
+            html.Span(id="cp-link-resumo", className="nota-rodape"),
+            html.Span(id="cp-copiar-status", className="nota-rodape", role="status"),
         ]),
         carregando(html.Div(id="cp-conteudo")),
     ])
 
 
 @callback(
-    Output("cp-conteudo", "children"),
+    Output("cp-conteudo", "children"), Output("cp-link-resumo", "children"),
+    Output("cp-copiar-status", "children", allow_duplicate=True),  # "Copiado." deixa de valer se a visão muda
     Output("url-atual", "data", allow_duplicate=True), Output("estado-global", "data", allow_duplicate=True),
     Input("cp-ids", "value"), Input("cp-peso", "value"), State("estado-global", "data"),
     prevent_initial_call="initial_duplicate",
@@ -69,4 +77,24 @@ def atualizar(ids, peso, estado):
             ])),
         ])]
     estado = {**(estado or {}), "peso": peso}
-    return conteudo, "/comparar" + query_peso(peso, ids=",".join(ids)), estado
+    nomes = [j["nome"] for j in js]
+    resumo = (f"O link abre {', '.join(nomes[:-1])} e {nomes[-1]} no cenário {rotulo_cenario(peso)} ({peso}% "
+              "atlético)." if len(js) >= 2 else "Adicione pelo menos 2 jogadores para comparar.")
+    return conteudo, resumo, "", "/comparar" + query_peso(peso, ids=",".join(ids)), estado
+
+
+clientside_callback(
+    """
+    function(n) {
+        if (!n) return window.dash_clientside.no_update;
+        const url = window.location.href;
+        if (!navigator.clipboard) return "Copie este endereço: " + url;
+        return navigator.clipboard.writeText(url).then(
+            () => "Copiado.",
+            () => "Não consegui copiar; copie este endereço: " + url);
+    }
+    """,
+    Output("cp-copiar-status", "children"),
+    Input("cp-copiar", "n_clicks"),
+    prevent_initial_call=True,
+)

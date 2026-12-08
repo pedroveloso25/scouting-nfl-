@@ -13,7 +13,7 @@ from plotly.subplots import make_subplots
 
 from pipeline.indicadores import INDICADORES
 
-from .textos import NOTA_ALTA, RODADA_TARDIA, ausentes
+from .textos import NOTA_ALTA, RODADA_TARDIA, ausentes, divergentes
 
 AZUL, LARANJA, BANDA, CINZA, CINZA_CLARO = "#2a78d6", "#eb6834", "#b7d3f6", "#a3a29c", "#d6d5d0"
 GRADE, EIXO, TEXTO, TEXTO_2, TEXTO_3 = "#e3e2de", "#c9c8c3", "#0b0b0b", "#52514e", "#6f6e69"
@@ -43,8 +43,11 @@ def _fmt(x: float, casas: int = 0) -> str:
 # ---------- Ranking ----------
 def barras_ranking(lista: list[dict], fotos: list[str], logos: list[str | None]) -> go.Figure:
     """Quem tem o melhor perfil na classe, e o quanto essa ordem depende dos testes não realizados?
-    Nota (barra azul) sobre a faixa possível (banda clara); foto, nome e logo do time à esquerda."""
+    Nota (barra azul) sobre a faixa possível (banda clara); foto, nome e logo do time à esquerda.
+    Barra laranja = nota alta e Draft tardio, a mesma regra da "Ação sugerida": no teste de aceitação, 2 de 3
+    participantes não justificaram a escolha pela diferença entre nota e Draft, que só aparecia no texto."""
     n = len(lista)
+    tardios = {j["id"] for j in divergentes(lista)[0]}
     ys = list(range(n))
     ids = [j["id"] for j in lista]
     hover = [
@@ -59,7 +62,8 @@ def barras_ranking(lista: list[dict], fotos: list[str], logos: list[str | None])
         go.Bar(y=ys, x=[j["faixa_max"] - j["faixa_min"] for j in lista], base=[j["faixa_min"] for j in lista],
                orientation="h", marker=dict(color=BANDA, cornerradius=4), width=0.62, hoverinfo="skip",
                customdata=ids),
-        go.Bar(y=ys, x=[j["nota"] for j in lista], orientation="h", marker=dict(color=AZUL, cornerradius=4),
+        go.Bar(y=ys, x=[j["nota"] for j in lista], orientation="h",
+               marker=dict(color=[LARANJA if j["id"] in tardios else AZUL for j in lista], cornerradius=4),
                width=0.34, text=[round(j["nota"]) for j in lista], textposition="outside", cliponaxis=False,
                textfont=dict(color=TEXTO, size=12), hovertext=hover, hoverinfo="text", customdata=ids),
     ])
@@ -74,7 +78,8 @@ def barras_ranking(lista: list[dict], fotos: list[str], logos: list[str | None])
                                 xanchor="right", yanchor="middle", sizing="contain", layer="above"))
         rotulos.append(dict(xref="paper", yref="y", x=0.065, y=i, xanchor="left", align="left", showarrow=False,
                             text=f"<b>{i + 1}. {j['nome']}</b><br><span style='font-size:11px;color:{TEXTO_3}'>"
-                                 f"pick {j['pick']} · {j['universidade']}</span>",
+                                 f"pick {j['pick']} · {j['universidade']}"
+                                 + (" · <b>nota acima do Draft</b>" if j["id"] in tardios else "") + "</span>",
                             font=dict(size=12.5, color=TEXTO)))
     fig.update_layout(barmode="overlay", bargap=0.15, images=imagens, annotations=rotulos,
                       shapes=[dict(type="line", xref="x", yref="paper", x0=50, x1=50, y0=0, y1=1,

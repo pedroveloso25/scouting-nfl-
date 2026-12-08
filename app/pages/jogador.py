@@ -33,6 +33,9 @@ ROTULO_STATUS = {
     "sem_dados_cfbd": "sem dado universitário", "ultimo_ano_anterior": "último ano anterior",
     "nao_atingiu": "não atingiu 20% das jardas", "sem_dado": "sem dado",
 }
+# O que o nome não diz sozinho (no teste de aceitação, Speed Score foi confundido com o tempo das 40 jardas)
+DICA_INDICADOR = {"speed_score": "40 jardas ajustada pelo peso"}
+JARDAS_MARCO = 2000  # marco de produção usado no resumo dos comparáveis
 
 
 def _num(x: float) -> str:
@@ -98,9 +101,25 @@ def layout(id=None, **query):
 
 
 # ---------- conteúdo de cada subaba ----------
+def _atalho_comparaveis(j, peso):
+    """Resumo dos comparáveis na Visão geral. No teste de aceitação, 2 de 3 participantes não acharam a subaba
+    Comparáveis (a 4ª); o resumo responde a pergunta mais comum e o link leva à subaba."""
+    viz = modelos.comparaveis(j)
+    if len(viz) < 3:
+        return None
+    acima = sum(x["jardas"] >= JARDAS_MARCO for x in viz)
+    return html.Div(className="atalho cartao", children=[
+        html.P([f"Dos {len(viz)} WRs de 2010–2023 com perfil mais parecido, ",
+                html.Strong(f"{acima} de {len(viz)}"),
+                f" passaram de {_num(JARDAS_MARCO)} jardas nas 3 primeiras temporadas na NFL."]),
+        dcc.Link("Ver quem são →", href=f"/jogador/{j['id']}" + query_peso(peso, aba="comparaveis"),
+                 className="botao"),
+    ])
+
+
 def _visao(j, peso):
     falta = ausentes(j)
-    return html.Div(className="perfil-grade", children=[
+    return html.Div([_atalho_comparaveis(j, peso), html.Div(className="perfil-grade", children=[
         html.Div(className="cartao", children=[
             html.P("Percentis entre WRs draftados de 2010 a 2023", className="titulo-grafico"),
             html.P("Para fora = melhor em todos os eixos (idades invertidas). Pontilhado = mediana do grupo. "
@@ -112,7 +131,8 @@ def _visao(j, peso):
                                 html.Th("Situação")])),
             html.Tbody([html.Tr([
                 html.Td([i["nome"], html.Br(), html.Span(
-                    ("atlético" if NOME_GRUPO[i["id"]] == "atletico" else "produção") + " · " + i["origem"].lower(),
+                    ("atlético" if NOME_GRUPO[i["id"]] == "atletico" else "produção") + " · "
+                    + (DICA_INDICADOR[i["id"]] + " · " if i["id"] in DICA_INDICADOR else "") + i["origem"].lower(),
                     className="nota-rodape")]),
                 html.Td("sem dado" if i["id"] in falta else _valor(i["id"], j),
                         className="ausente" if i["id"] in falta else None),
@@ -120,7 +140,7 @@ def _visao(j, peso):
                 html.Td(_situacao(i["id"], j)),
             ]) for i in INDICADORES]),
         ])),
-    ])
+    ])])
 
 
 def _distribuicoes(j, peso):
@@ -165,14 +185,14 @@ def _comparaveis(j, peso):
     ref = dados.referencia()
     mediana_grupo = float(ref.filter(ref["tem_desfecho"])["jardas"].median())
     jardas = sorted(x["jardas"] for x in viz)
-    acima = sum(x >= 2000 for x in jardas)
+    acima = sum(x >= JARDAS_MARCO for x in jardas)
     f = lambda m: f"{m['valor']:+.2f} (IC 95%: {m['ic95'][0]:+.2f} a {m['ic95'][1]:+.2f})".replace(".", ",")
     return html.Div([
         html.Div(className="cartao", children=[
             html.P(f"Os {len(viz)} WRs de 2010–2023 com perfil mais parecido, indicador a indicador",
                    className="titulo-grafico"),
             html.P(f"Vizinhos mais próximos (k-NN) nos 6 percentis, comparando só os indicadores medidos nos dois. "
-                   f"Do mais ao menos parecido. {acima} de {len(viz)} passaram de 2.000 jardas em 3 temporadas.",
+                   f"Do mais ao menos parecido. {acima} de {len(viz)} passaram de {_num(JARDAS_MARCO)} jardas em 3 temporadas.",
                    className="nota-rodape"),
             dcc.Graph(figure=graficos.comparaveis(viz, j, mediana_grupo), config=graficos.CONFIG),
             html.Div(className="grade-mini", children=[

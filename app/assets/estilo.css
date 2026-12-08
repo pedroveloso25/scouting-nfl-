@@ -101,6 +101,7 @@ p.lead { color: var(--text-secondary); margin: 0 0 16px; max-width: 76ch; }
 .legenda i { display: inline-block; width: 18px; height: 8px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
 .leg-nota { background: var(--series-1); }
 .leg-banda { background: var(--banda); }
+.leg-tardio { background: var(--series-2); }
 .leg-mediana { width: 2px !important; height: 12px !important; background: var(--text-secondary); }
 .vazio { background: var(--surface-1); border: 1px dashed var(--axis); border-radius: var(--raio); padding: 24px; text-align: center; }
 .vazio p { color: var(--text-secondary); margin: 6px 0 0; }
@@ -141,6 +142,14 @@ tr.forte td, td.forte { font-weight: 600; }
 .logo-mini { width: 18px; height: 18px; object-fit: contain; flex: none; }
 .nota-cartao { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
 .nota-cartao .destaque-numero { font-size: 44px; color: var(--series-1); }
+.nota-cartao { max-width: 260px; }
+.nota-faixa { color: var(--text-secondary); font-size: 13px; }
+
+/* atalho da Visão geral para os comparáveis e o botão de copiar link */
+.atalho { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 0 0 16px; }
+.atalho p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+.copiar-link { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 16px; }
+.copiar-link .botao { cursor: pointer; background: none; font: inherit; font-size: 14px; }
 
 /* ---------- subabas (perfil e ranking) ---------- */
 .subabas { border-bottom: 1px solid var(--grid); margin: 8px 0 0; }
@@ -163,7 +172,7 @@ tr.forte td, td.forte { font-weight: 600; }
 
 @media (max-width: 720px) {
   .cartao-prospecto { grid-template-columns: auto 1fr; }
-  .nota-cartao { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; justify-content: flex-start; }
+  .nota-cartao { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; justify-content: flex-start; max-width: none; text-align: left; }
   .foto-grande { width: 80px; height: 80px; }
   .subabas .subaba { padding: 8px 10px !important; font-size: 13px; }
 }

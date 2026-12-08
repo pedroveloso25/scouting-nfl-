@@ -8,8 +8,10 @@ from .estado import CENARIOS, PESOS
 
 def controle_peso(id_: str, valor: int) -> html.Div:
     opcoes = [{"label": f"{p}%" + (f" · {CENARIOS[p]}" if p in CENARIOS else ""), "value": p} for p in PESOS]
+    # Rótulo com "Combine": no teste de aceitação, 2 de 3 participantes procuraram o peso do Combine e não o
+    # reconheceram em "peso do perfil atlético".
     return html.Div(className="controle controle-peso", children=[
-        html.Label("Cenário: peso do perfil atlético na nota", htmlFor=id_),
+        html.Label("Cenário: peso do Combine (perfil atlético) na nota", htmlFor=id_),
         dcc.RadioItems(id=id_, options=opcoes, value=valor, className="segmentado", inline=True),
     ])
 
@@ -70,8 +72,11 @@ def cartao_prospecto(j: dict, peso: int) -> html.Div:
         html.Div(className="nota-cartao", children=[
             html.Span(f"Percentil composto ({peso}% atlético)", className="nota-rodape"),
             html.Div(round(j["nota"]), className="destaque-numero"),
-            html.Span(f"faixa {round(j['faixa_min'])} a {round(j['faixa_max'])}" if amp >= 1
-                      else "todos os indicadores usados medidos", className="nota-rodape"),
+            html.Span(f"supera {round(j['nota'])}% dos WRs draftados de 2010 a 2023; não é previsão de carreira",
+                      className="nota-rodape"),
+            html.Span([html.Strong(f"Faixa possível: {round(j['faixa_min'])} a {round(j['faixa_max'])}"),
+                       " (se os testes que ele não fez tivessem qualquer resultado)"] if amp >= 1
+                      else "todos os indicadores usados medidos", className="nota-faixa"),
         ]),
     ])
 
